@@ -296,7 +296,7 @@ mod tests {
             file.Load(&HSTRING::from(link.as_os_str()), windows::Win32::System::Com::STGM_READ).ok()?;
             let store: IPropertyStore = shell_link.cast().ok()?;
             let value = store.GetValue(&PKEY_AppUserModel_ID).ok()?;
-            BSTR::try_from(&value).ok().map(|text| text.to_string())
+            BSTR::try_from(&value).ok().and_then(|text| String::try_from(&text).ok())
         }
     }
 
