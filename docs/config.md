@@ -1843,7 +1843,7 @@ Open the `.msi` (double-click, or remove it under Settings › Apps) and you get
 same window as the setup file's, not Windows Installer's plain progress box: the
 same style and layout, the install folder, the options, the license, the
 requirements, "Repair" and the removal page, in the user's language. The package
-carries a small copy of the setup program for it (about 10 MB). The window asks
+carries a small copy of the setup program for it (about 13 MB). The window asks
 the questions and then calls Windows Installer with the answers, so the install is
 a real one (the same files, shortcuts, registry values, upgrade rules and Settings ›
 Apps entry as below), and its progress bar follows Windows Installer's own. Cancelling

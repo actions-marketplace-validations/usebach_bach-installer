@@ -112,7 +112,7 @@ case, an app that installs for one user, with settings instead of code:
   [`[macos]`](docs/config.md#macos).
 
 **Use something else when** you need drivers, custom install-time scripts, or
-a small stub: a Bach Installer setup file adds about 10 MB to your app. For Group Policy
+a small stub: a Bach Installer setup file adds about 13 MB to your app. For Group Policy
 and Intune, `bach build --msi` also writes a Windows Installer package.
 
 ## What setup files can do

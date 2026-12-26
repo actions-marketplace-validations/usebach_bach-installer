@@ -90,7 +90,8 @@ jobs:
         shell: pwsh
         run: |
           $size = (Get-Item target/release/bach-setup.exe).Length
-          $limit = 9.5MB
+          # GPUI 0.3 brought it from about 9 MB to 12.3 MB.
+          $limit = 13MB
           "bach-setup.exe is {0:N2} MB (limit {1:N1} MB)" -f ($size / 1MB), ($limit / 1MB) | Tee-Object -Append -FilePath $env:GITHUB_STEP_SUMMARY
           if ($size -gt $limit) { throw "bach-setup.exe grew past $($limit / 1MB) MB. Find out why, or raise the limit in .github/workflows/ci.yml on purpose." }
 
