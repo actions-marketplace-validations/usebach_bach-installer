@@ -119,11 +119,18 @@ pub fn run(args: &Args, package: Package) -> i32 {
                 }
             }
             let plan = work::InstallPlan { package: package.clone(), texts: texts.clone(), dir, choices, key };
-            if crate::system::msi::link().is_some() {
+            let installed = if crate::system::msi::link().is_some() {
                 work::msi::install(&plan, args.repair, &report)
             } else {
                 work::install(&plan, &report)
+            };
+            // A script's log should say what ended up where.
+            if installed.is_ok() {
+                let line = format!("{} {} is installed in {}.", manifest.app.name, manifest.app.version, plan.dir.display());
+                eprintln!("{line}");
+                crate::log::line(&line);
             }
+            installed
         }
         Mode::Remove { dir } => {
             let plan = work::RemovePlan { package: package.clone(), texts: texts.clone(), dir, delete_data: args.delete_data };

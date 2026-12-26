@@ -1035,3 +1035,24 @@ fn bach_version_says_its_result_as_json() {
     assert!(std::fs::read_to_string(dir.join("bach.toml")).unwrap().contains("1.0.1"));
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn a_config_that_names_no_files_is_an_error_not_a_silent_success() {
+    let dir = project("nothing", &config("").replace("[files]", "[flies]"));
+    for command in ["check", "build"] {
+        let output = bach().current_dir(&dir).arg(command).output().unwrap();
+        let said = String::from_utf8_lossy(&output.stderr);
+        assert!(!output.status.success(), "{command} succeeded: {said}");
+        assert!(said.contains("did you mean `files`?"), "{command}: {said}");
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn doctor_fails_when_it_finds_a_problem() {
+    let dir = project("doctor", "not a config");
+    let output = bach().current_dir(&dir).arg("doctor").output().unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stdout).contains("Config"));
+    std::fs::remove_dir_all(&dir).unwrap();
+}

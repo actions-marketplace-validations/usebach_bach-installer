@@ -50,6 +50,16 @@ pub fn open_url(url: &str) {
     }
 }
 
+/// Shows `file` selected in Explorer, which takes `/select,path` as one argument.
+pub fn reveal(file: &Path) {
+    let _ = std::process::Command::new("explorer.exe").arg(format!("/select,{}", file.display())).spawn();
+}
+
+/// The system for the support info.
+pub fn system_line() -> String {
+    format!("Windows build: {}", windows_build().map_or("unknown".to_string(), |build| build.to_string()))
+}
+
 /// Whether what the app needs is on this computer. Only reads: files and
 /// registry keys any user may look at.
 pub fn is_present(check: &Check) -> bool {

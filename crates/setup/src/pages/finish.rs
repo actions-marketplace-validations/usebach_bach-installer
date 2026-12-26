@@ -25,7 +25,23 @@ impl SetupView {
             .text_size(theme.text().0)
             .line_height(theme.text().1)
             .child(Shimmer::new(label).color(theme.header_muted));
-        let bar = div().mt(px(32.)).px(px(56.)).child(ProgressBar::new(("setup-progress", self.attempt), progress));
+        let (size, line_height) = theme.meta_text();
+        let bar = div()
+            .mt(px(32.))
+            .px(px(56.))
+            .flex()
+            .flex_col()
+            .gap(px(8.))
+            .child(ProgressBar::new(("setup-progress", self.attempt), progress))
+            .child(
+                div()
+                    .flex()
+                    .justify_center()
+                    .text_size(size)
+                    .line_height(line_height)
+                    .text_color(theme.header_muted)
+                    .child(crate::texts::percent(self.texts.language.code, progress)),
+            );
         // Only while the files are being unpacked: that can be undone without a trace.
         let buttons = if self.can_cancel() {
             vec![FormButton::new("setup-cancel", self.texts.get(Key::cancel))

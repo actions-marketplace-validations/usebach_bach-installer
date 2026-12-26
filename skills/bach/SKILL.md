@@ -62,7 +62,7 @@ No Rust is needed, and none of these needs administrator rights (do not use
   Bach Installer repository, `cargo build --release` gives both binaries in
   `target/release`.
 
-Then run `bach doctor` in the project folder. It says whether the runtime
+Then run `bach doctor` in the project folder (it exits with 1 when something is wrong). It says whether the runtime
 and the config are in place and exactly what to fix if not.
 
 ## 2. Build the app into one folder
@@ -77,7 +77,7 @@ next to it (DLLs, resources). Find or produce that folder first, for example:
 | Tauri | copy `src-tauri/target/release/<app>.exe` (and any resources) into a folder |
 | .NET | `dotnet publish -c Release -r win-x64 --self-contained` output (`bin/Release/<tfm>/win-x64/publish`) |
 | Go with Wails | `build/bin` |
-| Go (other) | a folder with the built `.exe` |
+| Go (other) | a folder with the built `.exe` (`bach init` reads `go.mod` and assumes `build`) |
 | Flutter | `build/windows/x64/runner/Release` |
 | PyInstaller | `dist/<name>` (one-folder mode) |
 | Qt | the folder `windeployqt` filled, often `build/Release` |
@@ -85,7 +85,7 @@ next to it (DLLs, resources). Find or produce that folder first, for example:
 ## 3. Write bach.toml
 
 Run `bach init` (it won't overwrite an existing file). In a Rust, Tauri,
-Wails, Electron, .NET, Flutter, PyInstaller, Qt, Godot or Unity project it fills in name, version, publisher, the program,
+Wails, Electron, .NET, Flutter, PyInstaller, Qt, Godot, Unity, Go or Python project it fills in name, version, publisher, the program,
 the build folder, leftovers to exclude and needed runtimes (WebView2, Visual C++)
 from the project's own files; check them, then edit. For .NET the `dotnet`
 requirement is commented out, because a self-contained publish carries the
@@ -236,14 +236,14 @@ refused; `[text]` keys must be real text names (listed in docs/config.md).
 ## 4. Check, look, build
 
 ```bash
-bach check                 # validates and lists every file; prints warnings
+bach check                 # validates, lists the files (--all for every one); prints warnings
 bach preview               # opens the real window; installs nothing (Windows only)
 bach preview --lang de --theme dark
 bach preview --style arcade  # try another built-in style; bach styles lists them
 bach preview --uninstall
 bach watch                 # for people: like preview, reopens it on every save; never exits, so agents must not run it
 bach build                 # writes dist/<name>-Setup-<version>.exe
-bach inspect dist/My\ App-Setup-1.0.0.exe
+bach inspect dist/My\ App-Setup-1.0.0.exe   # --files lists every file
 # In scripts, add --json to check, build, inspect, feed, doctor or version: stdout is one
 # JSON object ({"ok", "setup", "version", "sha256", "size", "warnings", ...}),
 # never text to parse. Fields: schema/bach-output.schema.json.

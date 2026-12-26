@@ -22,6 +22,14 @@ pub fn size(bytes: u64) -> String {
     format!("{value:.1} {}", UNITS[unit])
 }
 
+/// What the build's "Packed" line says. A percentage only when the files got
+/// smaller: a tiny app's archive is bigger than the app, and "740%" reads as a bug.
+pub fn packed(packed: u64, installed: u64, took: std::time::Duration) -> String {
+    let share =
+        if installed > 0 && packed < installed { format!(" ({:.0}%)", packed as f64 / installed as f64 * 100.0) } else { String::new() };
+    format!("{} of {}{share}, in {:.1}s", size(packed), size(installed), took.as_secs_f32())
+}
+
 static JSON: AtomicBool = AtomicBool::new(false);
 static RESULT: Mutex<Vec<(String, Value)>> = Mutex::new(Vec::new());
 static WARNINGS: Mutex<Vec<String>> = Mutex::new(Vec::new());
@@ -159,6 +167,13 @@ mod tests {
         assert_eq!(size(512), "512 bytes");
         assert_eq!(size(1536), "1.5 KB");
         assert_eq!(size(5 * 1024 * 1024), "5.0 MB");
+    }
+
+    #[test]
+    fn packed_leaves_out_a_share_that_would_confuse() {
+        let second = std::time::Duration::from_secs(1);
+        assert_eq!(packed(512, 1024, second), "512 bytes of 1.0 KB (50%), in 1.0s");
+        assert_eq!(packed(37, 5, second), "37 bytes of 5 bytes, in 1.0s");
     }
 
     #[test]

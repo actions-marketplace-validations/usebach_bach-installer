@@ -154,16 +154,10 @@ pub(super) fn build(options: BuildOptions, mut project: Project, started: Instan
         output::result("size", final_size);
         output::result("packed", written.packed);
     }
-    field(
-        "Packed",
-        format!(
-            "{} of {} ({:.0}%), in {:.1}s",
-            output::size(written.packed),
-            output::size(installed),
-            written.packed as f64 / installed as f64 * 100.0,
-            started.elapsed().as_secs_f32()
-        ),
-    );
+    field("Packed", output::packed(written.packed, installed, started.elapsed()));
+    if !output::json() {
+        field("SHA-256", crate::feed::digest_of(&output)?.0);
+    }
     Ok(Built { path: output, profile: None, kind: project.kind, size })
 }
 

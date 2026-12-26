@@ -74,6 +74,16 @@ pub fn open_url(url: &str) {
     let _ = Command::new("/usr/bin/open").arg(url).status();
 }
 
+/// Shows `file` selected in Finder.
+pub fn reveal(file: &Path) {
+    let _ = Command::new("/usr/bin/open").arg("-R").arg(file).status();
+}
+
+/// The system for the support info.
+pub fn system_line() -> String {
+    format!("macOS: {}", macos_version().unwrap_or_else(|| "unknown".to_string()))
+}
+
 /// Whether what the app needs is on this computer. Only reads. The checks of a
 /// macOS setup file are about the system (`macos.minimum_version` is read where setup
 /// starts) and files; Windows' runtimes and registry keys are never present here.

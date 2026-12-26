@@ -351,6 +351,13 @@ pub fn command(options: Options) -> Result<()> {
     let diff = compare(&old.manifest, &new.manifest);
     let (old_app, new_app) = (&old.manifest.app, &new.manifest.app);
     say!("{} {} → {}", clean(&new_app.name), clean(&old_app.version), clean(&new_app.version));
+    if bach_pack::version::compare(&new_app.version, &old_app.version) == Some(std::cmp::Ordering::Less) {
+        output::warnings(&[format!(
+            "the second file is version {}, older than the first ({}); bach diff expects the old one first",
+            clean(&new_app.version),
+            clean(&old_app.version)
+        )]);
+    }
     field(
         "Files",
         format!(

@@ -11,7 +11,7 @@
 
 use gpui::{div, px, relative, App, ElementId, IntoElement, ParentElement, RenderOnce, Styled, Window};
 
-use super::motion::{keep_animating, AnimatedValue, Spring};
+use super::motion::{keep_animating, reduced_motion, AnimatedValue, Motion, Spring};
 use crate::theme::ActiveTheme;
 
 /// Soft and unhurried: a jump from 0 to 1 takes about half a second.
@@ -39,7 +39,12 @@ impl RenderOnce for ProgressBar {
         let target = self.value;
         let state =
             window.use_keyed_state(self.id, cx, |_, _| FillState { fill: AnimatedValue::new(0.0, FILL_SPRING).with_precision(0.001) });
+        // With "reduce motion" on, the bar steps to each value instead of gliding.
+        let still = reduced_motion(cx);
         let (fill, moving) = state.update(cx, |state, _| {
+            if still {
+                state.fill.set_motion(Motion::Instant);
+            }
             if (state.fill.target() - target).abs() > f32::EPSILON {
                 state.fill.set(target);
             }

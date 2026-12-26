@@ -104,6 +104,19 @@ fn next_focus(current: Option<usize>, count: usize, key: &str, shift: bool) -> u
     }
 }
 
+/// Cmd on a Mac, Ctrl elsewhere.
+fn secondary(modifiers: &gpui::Modifiers) -> bool {
+    if cfg!(target_os = "macos") {
+        modifiers.platform
+    } else {
+        modifiers.control
+    }
+}
+
+fn is_close_shortcut(key: &str, secondary: bool) -> bool {
+    secondary && (key == "w" || (cfg!(target_os = "macos") && key == "q"))
+}
+
 /// The buttons along the bottom, which `[layout] primary = "first"` shows
 /// in reverse order: Tab follows them as they are drawn.
 fn is_footer_button(target: &Target) -> bool {
@@ -186,6 +199,11 @@ impl SetupView {
     }
 
     pub fn on_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        // The system's own "close this window" keys: Cmd+W and Cmd+Q on a Mac, Ctrl+W elsewhere.
+        if is_close_shortcut(&event.keystroke.key, secondary(&event.keystroke.modifiers)) {
+            self.close(cx);
+            return;
+        }
         // On the key page, typing goes into the field before anything else.
         if matches!(self.stage, Stage::Access) && self.type_key(event, cx) {
             return;
@@ -305,6 +323,14 @@ mod tests {
         // The page lost controls since the last key press.
         assert_eq!(next_focus(Some(9), 3, "tab", false), 0);
         assert_eq!(next_focus(Some(9), 3, "tab", true), 1);
+    }
+
+    #[test]
+    fn only_the_close_keys_close() {
+        assert!(is_close_shortcut("w", true));
+        assert!(!is_close_shortcut("w", false), "typing a w is typing");
+        assert!(!is_close_shortcut("c", true));
+        assert_eq!(is_close_shortcut("q", true), cfg!(target_os = "macos"));
     }
 
     #[test]

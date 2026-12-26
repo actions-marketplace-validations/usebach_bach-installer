@@ -33,6 +33,17 @@ default, so a five-line config already builds a complete installer.
 - [Deploying with Intune](#deploying-with-intune)
 - [Checking a setup file](#checking-a-setup-file), [a download page](#a-download-page) and [failing on warnings](#failing-on-warnings)
 
+## Misspelled settings
+
+A setting Bach Installer doesn't know stops `bach check` and `bach build`. When
+it looks like a typo, the error names the setting you probably meant:
+
+```
+unknown setting `acent`; did you mean `accent`?
+```
+
+A file with neither `[files]` nor `[macos]` is an error too.
+
 ## config_version
 
 Optional, first in the file: `config_version = 1`. It says which version of this
@@ -1227,7 +1238,7 @@ a text is given in only one, `bach check` points it out.
 | `disk_image_start`, `disk_image_next`, `disk_image_blocked` | The picture in the macOS disk image, not the window: the line under its title, the line under the icon, and the hint for a Mac that blocks the Setup app (left out for a notarized one). `install_title` is the picture's title. The picture uses the app's first language, or English when the app offers it. |
 | `overwrite_title`, `overwrite_subtitle` (`{files}`) | A first install into a folder that already holds files the install would replace: the window names up to five of them (and how many more) before it installs. |
 | `close_app`, `error_close_app` | "Close and continue", and what it says when the app won't close. |
-| `support_save`, `support_saved`, `support_failed` | The failed page's button "Save support info", what it says once the file is on the desktop, and when it couldn't be saved. The button writes `<app id>-support.txt` to the desktop: the app's name, version and id, Bach Installer's version, the Windows build, the processor type, whether setup is elevated, the install folder, the free space, the failure's sentence and setup's log, with the user's name and profile folder replaced and no key and no app files. Nothing is sent. |
+| `support_save`, `support_saved`, `support_failed` | The failed page's button "Save support info", what it says once the file is on the desktop, and when it couldn't be saved. The button writes `<app id>-support.txt` to the desktop: the app's name, version and id, Bach Installer's version, the Windows build (the macOS version on a Mac), the processor type, whether setup is elevated, the install folder, the free space, the failure's sentence and setup's log, with the user's name and profile folder replaced and no key and no app files. Nothing is sent. |
 | `requirement_title`, `requirement_subtitle`, `requirement_button` (all `{requirement}`), `requirement_skip` | The page for a missing requirement, and its "Continue anyway" button. |
 | `step_downloading`, `error_download` (`{error}`) | Updating from the app. |
 | `step_finding`, `step_fetching`, `error_fetch` (`{error}`) | The online installer's labels, and what it says when it can't download. |
@@ -1449,6 +1460,7 @@ notarize = "example-notary"                # a notarytool keychain profile
 ```bash
 bach build --platform macos --pkg                 # also an installer package for MDM tools
 bach build                                        # every platform bach.toml describes
+bach build --out release/                         # a folder keeps the configured file name
 bach build --sign                                 # sign (and notarize) with [macos.signing]
 ```
 
@@ -1586,6 +1598,13 @@ install_subtitle = { en = "Say hello in style.", de = "Sag Hallo mit Stil." }
 data = ['%APPDATA%\Hello', '%LOCALAPPDATA%\Hello\Cache']
 data_description = { en = "Your settings and the download cache.", de = "Deine Einstellungen und der Download-Cache." }
 ```
+
+## Setup's log
+
+Every install, update and removal writes a log to `%TEMP%\<app id>-setup.log`
+(`--log FILE` names another). Each line starts with the seconds since the run
+began, and the first line says when that was (UTC). The log of the run before is
+kept beside it as `<app id>-setup.previous.log`.
 
 ## Silent installs
 
