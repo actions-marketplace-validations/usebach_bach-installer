@@ -444,5 +444,5 @@ pub fn https(value: &Option<String>, key: &str) -> Result<Option<String>> {
 pub fn png_aspect(png: &[u8]) -> Option<f32> {
     let width = u32::from_be_bytes(png.get(16..20)?.try_into().ok()?);
     let height = u32::from_be_bytes(png.get(20..24)?.try_into().ok()?);
-    (width > 0 && height > 0).then(|| width as f32 / height as f32)
+    (width > 0 && height > 0).then_some(width as f32 / height as f32)
 }
