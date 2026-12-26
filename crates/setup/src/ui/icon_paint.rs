@@ -4,8 +4,8 @@
 //! what the web's `currentColor` does.
 
 use gpui::{
-    point, px, size, App, Bounds, Element, ElementId, GlobalElementId, Hsla, InspectorElementId, LayoutId, Pixels, Point,
-    Radians, SharedString, Style, TransformationMatrix, Window,
+    point, px, size, App, Bounds, Element, ElementId, GlobalElementId, Hsla, InspectorElementId, LayoutId, Pixels, Point, Radians,
+    SharedString, Style, TransformationMatrix, Window,
 };
 
 pub struct IconPaint {

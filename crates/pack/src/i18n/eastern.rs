@@ -132,6 +132,9 @@ pub const PL: Strings = Strings {
     overwrite_title: "Ten folder już zawiera pliki",
     overwrite_subtitle: "Instalacja {name} w tym miejscu zastąpi: {files}. To nie są pliki {name} i zostaną utracone na zawsze. Wybierz inny folder, aby je zachować.",
     error_unsafe_folder: "Inni użytkownicy mogą zmieniać {path}, więc {name} nie może działać z tego folderu z uprawnieniami administratora. Usuń folder lub popraw jego uprawnienia i spróbuj ponownie.",
+    disk_image_start: "Kliknij dwukrotnie ikonę, aby rozpocząć.",
+    disk_image_next: "Następnie kliknij Zainstaluj w oknie, które się otworzy.",
+    disk_image_blocked: "Zablokowane przez macOS? Otwórz Ustawienia systemowe › Prywatność i ochrona i kliknij Otwórz mimo to.",
 };
 
 pub const RU: Strings = Strings {
@@ -264,6 +267,9 @@ pub const RU: Strings = Strings {
     overwrite_title: "В этой папке уже есть файлы",
     overwrite_subtitle: "Установка {name} сюда заменит: {files}. Это не файлы {name}, и они будут безвозвратно потеряны. Выберите другую папку, чтобы сохранить их.",
     error_unsafe_folder: "Другие пользователи могут изменять {path}, поэтому {name} не может запускаться оттуда с правами администратора. Удалите папку или исправьте её разрешения и повторите попытку.",
+    disk_image_start: "Дважды нажмите на значок, чтобы начать.",
+    disk_image_next: "Затем нажмите «Установить» в открывшемся окне.",
+    disk_image_blocked: "macOS блокирует запуск? Откройте «Системные настройки» › «Конфиденциальность и безопасность» и нажмите «Всё равно открыть».",
 };
 
 pub const TR: Strings = Strings {
@@ -396,4 +402,7 @@ pub const TR: Strings = Strings {
     overwrite_title: "Bu klasörde zaten dosyalar var",
     overwrite_subtitle: "{name} buraya kurulursa şunların yerine geçer: {files}. Bunlar {name} dosyaları değil ve kalıcı olarak kaybolur. Saklamak için başka bir klasör seçin.",
     error_unsafe_folder: "Diğer kullanıcılar {path} klasörünü değiştirebiliyor, bu yüzden {name} buradan yönetici hakları ile çalışamaz. Klasörü silin veya izinlerini düzeltin, sonra yeniden deneyin.",
+    disk_image_start: "Başlamak için simgeye çift tıklayın.",
+    disk_image_next: "Ardından açılan pencerede Yükle’ye tıklayın.",
+    disk_image_blocked: "macOS engelledi mi? Sistem Ayarları › Gizlilik ve Güvenlik’i açıp Yine de Aç’a tıklayın.",
 };

@@ -39,6 +39,7 @@ mod choco;
 mod detect;
 mod diff;
 mod doctor;
+mod dsstore;
 mod feed;
 mod github;
 mod import;

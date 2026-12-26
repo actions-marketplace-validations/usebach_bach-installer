@@ -7,8 +7,8 @@ use std::sync::Arc;
 use bach_pack::i18n::{self, Key};
 use bach_pack::manifest::Theme as ThemeChoice;
 use gpui::{
-    div, px, size, App, AppContext, Bounds, Context, IntoElement, ParentElement, Render, SharedString, Styled,
-    TitlebarOptions, Window, WindowBounds, WindowOptions,
+    div, px, size, App, AppContext, Bounds, Context, IntoElement, ParentElement, Render, SharedString, Styled, TitlebarOptions, Window,
+    WindowBounds, WindowOptions,
 };
 
 use crate::assets::{self, Assets};

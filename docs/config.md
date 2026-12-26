@@ -1224,6 +1224,7 @@ a text is given in only one, `bach check` points it out.
 | `problem_title`, `problem_damaged` (`{error}`) | The page a damaged setup file shows. |
 | `downgrade_title`, `downgrade_subtitle` (`{old_version}`), `downgrade_button` | Installing over a newer version. `downgrade_button` also confirms the next one. |
 | `error_unsafe_folder` | A machine-wide app's install folder that ordinary users can change. |
+| `disk_image_start`, `disk_image_next`, `disk_image_blocked` | The picture in the macOS disk image, not the window: the line under its title, the line under the icon, and the hint for a Mac that blocks the Setup app (left out for a notarized one). `install_title` is the picture's title. The picture uses the app's first language, or English when the app offers it. |
 | `overwrite_title`, `overwrite_subtitle` (`{files}`) | A first install into a folder that already holds files the install would replace: the window names up to five of them (and how many more) before it installs. |
 | `close_app`, `error_close_app` | "Close and continue", and what it says when the app won't close. |
 | `support_save`, `support_saved`, `support_failed` | The failed page's button "Save support info", what it says once the file is on the desktop, and when it couldn't be saved. The button writes `<app id>-support.txt` to the desktop: the app's name, version and id, Bach Installer's version, the Windows build, the processor type, whether setup is elevated, the install folder, the free space, the failure's sentence and setup's log, with the user's name and profile folder replaced and no key and no app files. Nothing is sent. |
@@ -1461,9 +1462,10 @@ Wrote dist/Hello-Setup-1.0.0.dmg (9.3 MB)
   and Intel. It comes from the release (next to `bach`, or downloaded and checked against its
   SHA-256, like the Windows one), or `--runtime-macos FILE` (`BACH_RUNTIME_MACOS`) names it. After
   `cargo build` on a Mac, `target/release/bach-setup` is found too.
-- **What the user gets.** They open the `.dmg`, whose window shows one large icon, `Install Hello`, and
-  double-click it (on a Mac, `bach build` lays the window out through Finder; where Finder doesn't answer, the image
-  opens in Finder's default look). The Setup app opens a small window; for an app that is one bundle it asks nothing but
+- **What the user gets.** They open the `.dmg` and see a small window with one large icon, `Install Hello`,
+  on a picture that says what to do: double-click the icon, then click Install. Unless the build is notarized, a last line says how
+  to open it when macOS blocks it. `bach build` writes the window's layout into the image itself, so it looks the
+  same from a CI server as from your desk; the picture needs Swift (Xcode's command line tools). The Setup app opens a small window; for an app that is one bundle it asks nothing but
   "Install" (options the config offers are rows in it). An app that is one bundle (`Hello.app` and nothing beside it) goes
   straight into `~/Applications` (or `/Applications` with `installer.scope = "machine"`, which an administrator can write
   without a prompt; setup never runs as root): one icon, and no folder, shortcut or question unless the config asks. Anything

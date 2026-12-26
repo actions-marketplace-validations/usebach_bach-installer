@@ -19,8 +19,8 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use gpui::{
-    point, px, size, App, AvailableSpace, Bounds, ContentMask, Element, ElementId, GlobalElementId, Hsla, InspectorElementId,
-    LayoutId, Pixels, SharedString, TextAlign, Window, WrappedLine,
+    point, px, size, App, AvailableSpace, Bounds, ContentMask, Element, ElementId, GlobalElementId, Hsla, InspectorElementId, LayoutId,
+    Pixels, SharedString, TextAlign, Window, WrappedLine,
 };
 
 use super::motion::{reduced_motion, SHIMMER};

@@ -124,8 +124,7 @@ impl SetupView {
     /// A thin thumb showing where the card is scrolled, when it scrolls.
     fn scrollbar(&self, theme: &Theme) -> Option<AnyElement> {
         let handle = &self.choices_scroll;
-        let thumb =
-            Thumb::new(f32::from(handle.bounds().size.height), f32::from(handle.max_offset().y), f32::from(-handle.offset().y))?;
+        let thumb = Thumb::new(f32::from(handle.bounds().size.height), f32::from(handle.max_offset().y), f32::from(-handle.offset().y))?;
         Some(
             div()
                 .absolute()
