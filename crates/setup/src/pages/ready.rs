@@ -49,6 +49,12 @@ pub fn row_count(manifest: &Manifest, removing: bool) -> usize {
     1 + manifest.components.len() + offered
 }
 
+/// A path as a row shows it, allowed to wrap after each folder. The zero-width spaces take no room;
+/// without them a long Windows path breaks after "C:" and then in the middle of a name.
+fn wrappable(path: &std::path::Path) -> String {
+    path.display().to_string().replace('\\', "\\\u{200B}").replace('/', "/\u{200B}")
+}
+
 impl SetupView {
     pub(super) fn ready_page(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let theme = cx.theme().clone();
@@ -157,7 +163,7 @@ impl SetupView {
         let manifest = &self.package.manifest;
         let mut rows = vec![Choice {
             title: texts.get(Key::location),
-            description: Some(self.dir.display().to_string()),
+            description: Some(wrappable(&self.dir)),
             icon: "folder-filled",
             action: Action::Location,
         }];
@@ -173,7 +179,7 @@ impl SetupView {
                     .filter_map(|template| bach_pack::paths::expand_data_folder(template, |name| std::env::var(name).ok()))
                 {
                     description.push('\n');
-                    description.push_str(&folder.display().to_string());
+                    description.push_str(&wrappable(&folder));
                 }
                 rows.push(Choice {
                     title: texts.get(Key::delete_data),
