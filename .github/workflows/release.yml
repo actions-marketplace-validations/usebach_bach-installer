@@ -397,7 +397,8 @@ jobs:
       - name: Build and pack bach
         shell: pwsh
         run: |
-          cargo build --release -p bach-setup
+          # The same packages both times (see scripts/build-release.ps1).
+          cargo build --release -p bach-cli -p bach-setup
           if ($LASTEXITCODE -ne 0) { throw 'The ARM64 runtime build failed.' }
           $env:BACH_RUNTIME_SHA256 = (Get-FileHash -Algorithm SHA256 target/release/bach-setup.exe).Hash.ToLower()
           cargo build --release -p bach-cli -p bach-setup

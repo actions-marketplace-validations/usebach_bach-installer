@@ -82,7 +82,7 @@ impl SetupView {
         let list = div()
             .id("setup-choices")
             .track_scroll(&self.choices_scroll)
-            .on_scroll_wheel(cx.listener(|_, _, _, cx| cx.notify()))
+            .on_scroll(cx.listener(|_, _, _, cx| cx.notify()))
             .size_full()
             .overflow_y_scroll();
         // Separate rows are cards of their own; joined ones share this one.
@@ -97,9 +97,9 @@ impl SetupView {
                 if index == 0 {
                     tile.w_full()
                 } else if alone && index + 1 == count {
-                    tile.flex_grow().flex_basis(relative(0.45)).max_w(relative(0.494))
+                    tile.flex_grow(1.).flex_basis(relative(0.45)).max_w(relative(0.494))
                 } else {
-                    tile.flex_grow().flex_basis(relative(0.45))
+                    tile.flex_grow(1.).flex_basis(relative(0.45))
                 }
             });
             list.flex().flex_row().flex_wrap().content_start().gap(px(8.)).children(tiles)
@@ -125,7 +125,7 @@ impl SetupView {
     fn scrollbar(&self, theme: &Theme) -> Option<AnyElement> {
         let handle = &self.choices_scroll;
         let thumb =
-            Thumb::new(f32::from(handle.bounds().size.height), f32::from(handle.max_offset().height), f32::from(-handle.offset().y))?;
+            Thumb::new(f32::from(handle.bounds().size.height), f32::from(handle.max_offset().y), f32::from(-handle.offset().y))?;
         Some(
             div()
                 .absolute()

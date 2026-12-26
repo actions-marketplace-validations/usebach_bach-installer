@@ -7,7 +7,7 @@ use std::sync::Arc;
 use bach_pack::i18n::{self, Key};
 use bach_pack::manifest::Theme as ThemeChoice;
 use gpui::{
-    div, px, size, App, AppContext, Application, Bounds, Context, IntoElement, ParentElement, Render, SharedString, Styled,
+    div, px, size, App, AppContext, Bounds, Context, IntoElement, ParentElement, Render, SharedString, Styled,
     TitlebarOptions, Window, WindowBounds, WindowOptions,
 };
 
@@ -141,7 +141,7 @@ pub fn main() {
             });
             open(Assets { logo_svg }, title, theme, look, (rows, tall), move |window, cx| {
                 let view = SetupView::new(package, texts, mode, args.preview, given_key, cx);
-                window.focus(&view.focus_handle);
+                window.focus(&view.focus_handle, cx);
                 view
             });
         }
@@ -194,7 +194,7 @@ fn open<V: Render + 'static>(
     (rows, tall): (usize, bool),
     build: impl FnOnce(&mut Window, &mut Context<V>) -> V + 'static,
 ) {
-    Application::new().with_assets(assets).run(move |cx: &mut App| {
+    gpui_platform::application().with_assets(assets).run(move |cx: &mut App| {
         if let Err(reason) = assets::load_fonts(cx) {
             eprintln!("bach-setup: Inter didn't load ({reason}); using Segoe UI");
         }
@@ -240,15 +240,16 @@ fn open<V: Render + 'static>(
             guard_close(&view, window, cx);
             view
         });
-        match opened {
-            Ok(_) => cx.activate(true),
+        cx.spawn(async move |cx| match opened.await {
+            Ok(_) => cx.update(|cx| cx.activate(true)),
             Err(err) => {
                 eprintln!("bach-setup couldn't open its window: {err:#}");
-                cx.quit();
+                cx.update(|cx| cx.quit());
             }
-        }
+        })
+        .detach();
         // Closing the window ends setup.
-        cx.on_window_closed(|cx| {
+        cx.on_window_closed(|cx, _| {
             if cx.windows().is_empty() {
                 cx.quit();
             }

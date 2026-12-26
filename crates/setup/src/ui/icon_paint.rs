@@ -4,7 +4,7 @@
 //! what the web's `currentColor` does.
 
 use gpui::{
-    point, px, size, App, Bounds, Element, ElementId, GlobalElementId, Hsla, InspectorElementId, IntoElement, LayoutId, Pixels, Point,
+    point, px, size, App, Bounds, Element, ElementId, GlobalElementId, Hsla, InspectorElementId, LayoutId, Pixels, Point,
     Radians, SharedString, Style, TransformationMatrix, Window,
 };
 
@@ -32,14 +32,6 @@ impl IconPaint {
             .rotate(self.rotate)
             .scale(size(self.scale, self.scale))
             .translate(back.scale(scale_factor))
-    }
-}
-
-impl IntoElement for IconPaint {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
     }
 }
 
@@ -92,7 +84,7 @@ impl Element for IconPaint {
             return;
         }
         let matrix = self.matrix(bounds, window.scale_factor());
-        if let Err(err) = window.paint_svg(bounds, self.path.clone(), matrix, color, cx) {
+        if let Err(err) = window.paint_svg(bounds, self.path.clone(), None, matrix, color, cx) {
             eprintln!("bach-setup: couldn't paint {}: {err:#}", self.path);
         }
     }

@@ -69,6 +69,13 @@ jobs:
           target/release/bach.exe inspect dist/Hello-Setup-1.0.0.exe
           if ($LASTEXITCODE -ne 0) { throw "The example installer isn't readable." }
 
+      # The same script the release runs, so a change that would fail the
+      # release there fails here first.
+      - name: Pack the release download
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: ./scripts/build-release.ps1
+
       # The manifests `bach winget` writes, checked by winget itself (the
       # runner has it; windows-11-arm and older images may not).
       - name: Validate the winget manifests

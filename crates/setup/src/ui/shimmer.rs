@@ -19,7 +19,7 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use gpui::{
-    point, px, size, App, AvailableSpace, Bounds, ContentMask, Element, ElementId, GlobalElementId, Hsla, InspectorElementId, IntoElement,
+    point, px, size, App, AvailableSpace, Bounds, ContentMask, Element, ElementId, GlobalElementId, Hsla, InspectorElementId,
     LayoutId, Pixels, SharedString, TextAlign, Window, WrappedLine,
 };
 
@@ -52,14 +52,6 @@ impl Shimmer {
     /// element serve both the live and the settled state without remounting.
     pub fn active(mut self, active: bool) -> Self {
         self.active = active;
-        self
-    }
-}
-
-impl IntoElement for Shimmer {
-    type Element = Self;
-
-    fn into_element(self) -> Self {
         self
     }
 }
@@ -169,17 +161,22 @@ impl Element for Shimmer {
         let mut paint_in = |color: Hsla, clip: Option<Bounds<Pixels>>, window: &mut Window| {
             let mut run = style.to_run(self.text.len());
             run.color = color;
-            let lines = if color == style.color {
-                layout.lines.clone()
+            // The lines measured in prepaint carry the label's own colour; any other colour is shaped again.
+            let reshaped;
+            let lines: &[WrappedLine] = if color == style.color {
+                &layout.lines
             } else {
                 match window.text_system().shape_text(self.text.clone(), font_size, std::slice::from_ref(&run), wrap_width, None) {
-                    Ok(lines) => lines.into_iter().collect(),
+                    Ok(shaped) => {
+                        reshaped = shaped;
+                        &reshaped
+                    }
                     Err(_) => return,
                 }
             };
             let draw = |window: &mut Window, cx: &mut App| {
                 let mut origin = bounds.origin;
-                for line in &lines {
+                for line in lines {
                     let _ = line.paint(origin, layout.line_height, TextAlign::Left, None, window, cx);
                     origin.y += line.size(layout.line_height).height;
                 }
