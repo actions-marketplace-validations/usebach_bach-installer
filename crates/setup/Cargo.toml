@@ -20,7 +20,8 @@ serde_json.workspace = true
 # so `cargo test --workspace` still works on every OS.
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
 gpui = "0.3.0"
-gpui_platform = "0.3.0"
+# `font-kit` is what draws text on a Mac; without it the window has no words at all.
+gpui_platform = { version = "0.3.0", features = ["font-kit"] }
 # GPUI already builds it; used to cut a panel picture to its panel's shape.
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp"] }
 futures = "0.3"

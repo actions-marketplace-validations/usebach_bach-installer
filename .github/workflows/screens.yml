@@ -24,11 +24,12 @@ jobs:
           open /Volumes/Hello
           sleep 8
           shot dmg
-          hdiutil detach -force /Volumes/Hello
-          target/debug/bach-setup --preview --lang en &
-          sleep 10
-          shot window
-          kill $!
+          for theme in light dark; do
+            "/Volumes/Hello/Install Hello.app/Contents/MacOS/bach-setup" --preview --lang en --theme $theme &
+            sleep 10
+            shot window-$theme
+            kill $!
+          done
   windows:
     runs-on: windows-latest
     timeout-minutes: 60
@@ -36,13 +37,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
-      - run: cargo build -p bach-setup
+      - run: cargo build -p bach-cli -p bach-setup -p hello
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force examples\hello\app | Out-Null
+          Copy-Item target\debug\hello.exe examples\hello\app
+          target\debug\bach.exe build examples\hello\bach.toml --platform windows --runtime target\debug\bach-setup.exe --out "$PWD\dist\Hello.exe"
       - name: Window
         shell: pwsh
         run: |
           Add-Type -AssemblyName System.Drawing, System.Windows.Forms
           foreach ($theme in 'light','dark') {
-            $p = Start-Process target\debug\bach-setup.exe -ArgumentList '--preview','--lang','en','--theme',$theme -PassThru
+            $p = Start-Process dist\Hello.exe -ArgumentList '--preview','--lang','en','--theme',$theme -PassThru
             Start-Sleep 12
             $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
             $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
