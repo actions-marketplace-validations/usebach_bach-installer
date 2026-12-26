@@ -139,7 +139,7 @@ impl Shared {
     /// The fraction done (0..1), or None while Windows Installer is getting ready.
     pub fn fraction(&self) -> Option<f32> {
         let permille = self.permille.load(Ordering::Relaxed);
-        (permille >= 0).then(|| permille as f32 / 1000.)
+        (permille >= 0).then_some(permille as f32 / 1000.)
     }
 
     fn set(&self, fraction: f32) {
