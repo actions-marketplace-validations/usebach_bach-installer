@@ -560,11 +560,17 @@ fn record_hashes(manifest: &mut bach_pack::manifest::Manifest, sources: &[archiv
     if sources.len() != hashes.len() {
         bail!("the packing pass gave {} checksums for {} files", hashes.len(), sources.len());
     }
-    for (source, hash) in sources.iter().zip(hashes) {
-        let Some(entry) = manifest.files.iter_mut().find(|entry| entry.path == source.packaged) else {
+    // Looked up by path, not searched: an app can have tens of thousands of files.
+    let at: HashMap<&str, usize> = manifest.files.iter().enumerate().map(|(index, entry)| (entry.path.as_str(), index)).collect();
+    let mut found = Vec::with_capacity(sources.len());
+    for source in sources {
+        let Some(&index) = at.get(source.packaged.as_str()) else {
             bail!("the file list and the files to pack disagree about {}", source.packaged);
         };
-        entry.sha256 = Some(hash.clone());
+        found.push(index);
+    }
+    for (index, hash) in found.into_iter().zip(hashes) {
+        manifest.files[index].sha256 = Some(hash.clone());
     }
     Ok(())
 }
@@ -588,13 +594,13 @@ fn write_patch(project: &Project, old: &Path, runtime: &Path, output: &Path, key
             bach_pack::VERSION
         );
     }
-    let same_as_before = |path: &str, sha: Option<&String>, size: u64| {
-        earlier.files.iter().any(|entry| entry.path.eq_ignore_ascii_case(path) && entry.sha256.as_ref() == sha && entry.size == size)
-    };
+    let before: HashMap<String, _> = earlier.files.iter().map(|entry| (entry.path.to_ascii_lowercase(), entry)).collect();
+    let now: HashMap<&str, _> = project.manifest.files.iter().map(|entry| (entry.path.as_str(), entry)).collect();
     let mut patch = project.clone();
     patch.sources.retain(|source| {
-        let entry = project.manifest.files.iter().find(|entry| entry.path == source.packaged);
-        !entry.is_some_and(|entry| same_as_before(&entry.path, entry.sha256.as_ref(), entry.size))
+        !now.get(source.packaged.as_str()).is_some_and(|entry| {
+            before.get(&entry.path.to_ascii_lowercase()).is_some_and(|old| old.sha256 == entry.sha256 && old.size == entry.size)
+        })
     });
     patch.manifest.patch_from = Some(earlier.app.version.clone());
     let kept = patch.sources.len();
@@ -608,7 +614,7 @@ fn write_patch(project: &Project, old: &Path, runtime: &Path, output: &Path, key
     let wanted: HashMap<String, String> = patch
         .sources
         .iter()
-        .filter(|source| earlier.files.iter().any(|entry| entry.path.eq_ignore_ascii_case(&source.packaged) && entry.size >= MIN_DELTA))
+        .filter(|source| before.get(&source.packaged.to_ascii_lowercase()).is_some_and(|entry| entry.size >= MIN_DELTA))
         .map(|source| (source.packaged.to_ascii_lowercase(), source.packaged.clone()))
         .collect();
     let bases = read_bases(old, &earlier, &wanted).unwrap_or_else(|err| {

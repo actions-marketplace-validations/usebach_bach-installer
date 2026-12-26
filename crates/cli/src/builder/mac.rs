@@ -177,6 +177,9 @@ fn pkg_location(project: &Project) -> String {
 
 /// Copies the app's files, with their permissions and links, into `root`: what the package installs.
 fn stage_pkg_root(project: &Project, root: &Path) -> Result<()> {
+    #[cfg(unix)]
+    let modes: std::collections::HashMap<&str, Option<u32>> =
+        project.manifest.files.iter().map(|file| (file.path.as_str(), file.mode)).collect();
     for source in &project.sources {
         let target = bach_pack::paths::under(root, &source.packaged);
         if let Some(parent) = target.parent() {
@@ -186,7 +189,7 @@ fn stage_pkg_root(project: &Project, root: &Path) -> Result<()> {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let mode = project.manifest.files.iter().find(|file| file.path == source.packaged).and_then(|file| file.mode).unwrap_or(0o644);
+            let mode = modes.get(source.packaged.as_str()).copied().flatten().unwrap_or(0o644);
             fs::set_permissions(&target, fs::Permissions::from_mode(mode & 0o777))?;
         }
     }
