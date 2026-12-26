@@ -1,0 +1,53 @@
+# Temporary: pictures of the disk image and the window, printed into the log. Removed before merging.
+name: Screens
+on:
+  push:
+    branches: [claude/project-thread-x9alsz]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - run: xcrun -f metal >/dev/null 2>&1 && xcrun metal --version >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
+      - run: cargo build -p bach-cli -p bach-setup
+      - run: target/debug/bach build examples/hello/bach.toml --platform macos --runtime target/debug/bach-setup --out "$PWD/dist/Hello.dmg"
+      - name: Disk image
+        run: |
+          shot() { screencapture -x "$1.png"; sips -Z 1200 -s format jpeg -s formatOptions 55 "$1.png" --out "$1.jpg" >/dev/null; echo "SHOT $1 $(base64 -i "$1.jpg" | tr -d '\n')"; }
+          hdiutil attach dist/Hello.dmg
+          ls -la /Volumes/Hello
+          open /Volumes/Hello
+          sleep 8
+          shot dmg
+          hdiutil detach -force /Volumes/Hello
+          target/debug/bach-setup --preview --lang en &
+          sleep 10
+          shot window
+          kill $!
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - run: cargo build -p bach-setup
+      - name: Window
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+          foreach ($theme in 'light','dark') {
+            $p = Start-Process target\debug\bach-setup.exe -ArgumentList '--preview','--lang','en','--theme',$theme -PassThru
+            Start-Sleep 12
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size)
+            $bmp.Save("$PWD\$theme.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)
+            Write-Host "SHOT win-$theme $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\$theme.jpg")))"
+            Stop-Process -Id $p.Id -ErrorAction SilentlyContinue
+          }
