@@ -57,7 +57,7 @@ fn use_fill(id: ElementId, on: bool, window: &mut Window, cx: &mut App) -> f32 {
 
 impl RenderOnce for Checkbox {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let fill_id = ElementId::NamedChild(Box::new(self.id.clone()), "fill".into());
+        let fill_id = ElementId::NamedChild(std::sync::Arc::new(self.id.clone()), "fill".into());
         let fill = use_fill(fill_id, self.checked, window, cx);
         let interaction = use_interaction(self.id.clone(), window, cx);
         let hover = interaction.read(cx).hover();

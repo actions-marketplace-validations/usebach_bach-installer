@@ -11,7 +11,7 @@ use std::time::Instant;
 use bach_pack::i18n::Key;
 use gpui::{
     canvas, div, point, px, AnyElement, ClipboardItem, Context, DispatchPhase, HighlightStyle, InteractiveElement, IntoElement,
-    KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, Point, ScrollWheelEvent,
+    KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, Point, ScrollEvent,
     StatefulInteractiveElement, Styled, StyledText, Window,
 };
 
@@ -62,7 +62,7 @@ impl SetupView {
             .size_full()
             .overflow_y_scroll()
             .cursor_text()
-            .on_scroll_wheel(cx.listener(|this, event, window, cx| this.license_wheel(event, window, cx)))
+            .on_scroll(cx.listener(|this, event, window, cx| this.license_wheel(event, window, cx)))
             .on_mouse_down(MouseButton::Left, cx.listener(|this, event, _, cx| this.license_press(event, cx)))
             .child(div().p(px(16.)).flex().flex_col().gap(px(10.)).children(paragraphs));
         // The card fills the room left, so a short license and a long one
@@ -141,7 +141,7 @@ impl SetupView {
 
     /// How far the card can still scroll.
     fn license_hidden(&self) -> f32 {
-        f32::from(self.license.scroll.max_offset().height)
+        f32::from(self.license.scroll.max_offset().y)
     }
 
     /// The scrollbar's thumb for where the card is now.
@@ -152,14 +152,14 @@ impl SetupView {
 
     /// The wheel moves the goal; the glide gets there. GPUI's own handler has
     /// already moved the card by the same step, so that is undone first.
-    fn license_wheel(&mut self, event: &ScrollWheelEvent, window: &mut Window, cx: &mut Context<Self>) {
+    fn license_wheel(&mut self, event: &ScrollEvent, window: &mut Window, cx: &mut Context<Self>) {
         let delta = f32::from(event.delta.pixel_delta(window.line_height()).y);
         let license = &mut self.license;
         license.scroll.set_offset(point(px(0.), px(license.glide.current)));
         if license.glide.idle() {
             license.last_frame = Some(Instant::now());
         }
-        let hidden = f32::from(license.scroll.max_offset().height);
+        let hidden = f32::from(license.scroll.max_offset().y);
         license.glide.push(delta, hidden);
         cx.notify();
     }
@@ -351,7 +351,7 @@ impl SetupView {
     pub(crate) fn license_key(&mut self, event: &KeyDownEvent, cx: &mut Context<Self>) -> bool {
         let key = event.keystroke.key.as_str();
         let page = f32::from(self.license.scroll.bounds().size.height) * PAGE_STEP;
-        if event.keystroke.modifiers.secondary() {
+        if event.keystroke.modifiers.secondary(cx) {
             match key {
                 "c" => {
                     if let Some(range) = self.license.selected() {

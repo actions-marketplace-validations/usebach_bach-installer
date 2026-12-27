@@ -151,7 +151,7 @@ impl PageLayout {
             if self.grow {
                 holder.flex_1()
             } else {
-                holder.flex_shrink()
+                holder.flex_shrink(1.)
             }
         });
         let fill = |on: bool| on.then(|| div().flex_1());
@@ -189,6 +189,7 @@ impl PageLayout {
                     .border_color(theme.border)
                     // A soft, neutral lift; the hairline does the separating.
                     .shadow(vec![gpui::BoxShadow {
+                        inset: false,
                         color: black().opacity(0.08),
                         offset: gpui::point(px(0.), px(8.)),
                         blur_radius: px(24.),

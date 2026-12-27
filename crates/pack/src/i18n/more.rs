@@ -132,6 +132,9 @@ pub const SV: Strings = Strings {
     overwrite_title: "Den här mappen innehåller redan filer",
     overwrite_subtitle: "Om du installerar {name} här ersätts {files}. De är inte filer från {name} och försvinner för gott. Välj en annan mapp för att behålla dem.",
     error_unsafe_folder: "Andra användare kan ändra {path}, så {name} kan inte köras därifrån med administratörsbehörighet. Ta bort mappen eller rätta behörigheterna och försök igen.",
+    disk_image_start: "Dubbelklicka på symbolen för att börja.",
+    disk_image_next: "Klicka sedan på Installera i fönstret som öppnas.",
+    disk_image_blocked: "Blockerat av macOS? Öppna Systeminställningar › Integritet och säkerhet och klicka på Öppna ändå.",
 };
 
 pub const CS: Strings = Strings {
@@ -264,6 +267,9 @@ pub const CS: Strings = Strings {
     overwrite_title: "V této složce už jsou soubory",
     overwrite_subtitle: "Instalací {name} sem se nahradí {files}. Nejsou to soubory {name} a budou nenávratně ztraceny. Pokud je chcete zachovat, vyberte jinou složku.",
     error_unsafe_folder: "Jiní uživatelé mohou měnit {path}, proto {name} nemůže odtud běžet s právy správce. Smažte složku nebo opravte její oprávnění a zkuste to znovu.",
+    disk_image_start: "Začněte dvojklikem na ikonu.",
+    disk_image_next: "Potom v okně, které se otevře, klikněte na Nainstalovat.",
+    disk_image_blocked: "Blokuje to macOS? Otevřete Nastavení systému › Soukromí a zabezpečení a klikněte na Přesto otevřít.",
 };
 
 pub const VI: Strings = Strings {
@@ -396,6 +402,9 @@ pub const VI: Strings = Strings {
     overwrite_title: "Thư mục này đã có tệp",
     overwrite_subtitle: "Cài đặt {name} ở đây sẽ thay thế {files}. Chúng không phải tệp của {name} và sẽ mất vĩnh viễn. Hãy chọn thư mục khác để giữ chúng.",
     error_unsafe_folder: "Người dùng khác có thể thay đổi {path}, nên {name} không thể chạy từ đó với quyền quản trị. Hãy xóa thư mục hoặc sửa quyền của nó rồi thử lại.",
+    disk_image_start: "Nhấp đúp vào biểu tượng để bắt đầu.",
+    disk_image_next: "Sau đó nhấp vào Cài đặt trong cửa sổ hiện ra.",
+    disk_image_blocked: "Bị macOS chặn? Mở Cài đặt hệ thống › Quyền riêng tư & Bảo mật rồi nhấp Vẫn mở.",
 };
 
 pub const ID: Strings = Strings {
@@ -528,6 +537,9 @@ pub const ID: Strings = Strings {
     overwrite_title: "Folder ini sudah berisi berkas",
     overwrite_subtitle: "Menginstal {name} di sini akan menggantikan {files}. Itu bukan berkas {name} dan akan hilang selamanya. Pilih folder lain untuk menyimpannya.",
     error_unsafe_folder: "Pengguna lain dapat mengubah {path}, sehingga {name} tidak dapat dijalankan dari sana dengan hak administrator. Hapus folder atau perbaiki izinnya, lalu coba lagi.",
+    disk_image_start: "Klik dua kali ikon untuk memulai.",
+    disk_image_next: "Lalu klik Instal di jendela yang terbuka.",
+    disk_image_blocked: "Diblokir macOS? Buka Pengaturan Sistem › Privasi & Keamanan, lalu klik Tetap Buka.",
 };
 
 pub const HI: Strings = Strings {
@@ -660,4 +672,7 @@ pub const HI: Strings = Strings {
     overwrite_title: "इस फ़ोल्डर में पहले से फ़ाइलें हैं",
     overwrite_subtitle: "यहाँ {name} इंस्टॉल करने से {files} बदल जाएँगी। वे {name} की फ़ाइलें नहीं हैं और हमेशा के लिए खो जाएँगी। उन्हें रखने के लिए कोई दूसरा फ़ोल्डर चुनें।",
     error_unsafe_folder: "दूसरे उपयोगकर्ता {path} बदल सकते हैं, इसलिए {name} वहाँ से व्यवस्थापक अधिकारों के साथ नहीं चल सकता। फ़ोल्डर हटाएँ या उसकी अनुमतियाँ ठीक करें, फिर कोशिश करें।",
+    disk_image_start: "शुरू करने के लिए आइकन पर डबल-क्लिक करें।",
+    disk_image_next: "फिर खुलने वाली विंडो में इंस्टॉल पर क्लिक करें।",
+    disk_image_blocked: "macOS ने रोका? सिस्टम सेटिंग्स › गोपनीयता और सुरक्षा खोलें और फिर भी खोलें पर क्लिक करें।",
 };

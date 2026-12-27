@@ -132,6 +132,9 @@ pub const DE: Strings = Strings {
     overwrite_title: "Dieser Ordner enthält schon Dateien",
     overwrite_subtitle: "{name} würde hier {files} ersetzen. Das sind keine Dateien von {name}, sie gingen dauerhaft verloren. Wähle einen anderen Ordner, um sie zu behalten.",
     error_unsafe_folder: "Andere Benutzer können {path} ändern, deshalb darf {name} nicht mit Administratorrechten daraus laufen. Lösche den Ordner oder korrigiere seine Berechtigungen und versuche es dann erneut.",
+    disk_image_start: "Doppelklicke auf das Symbol, um zu starten.",
+    disk_image_next: "Klicke dann im Fenster, das sich öffnet, auf „Installieren“.",
+    disk_image_blocked: "Von macOS blockiert? Öffne Systemeinstellungen › Datenschutz & Sicherheit und klicke auf „Dennoch öffnen“.",
 };
 
 pub const NL: Strings = Strings {
@@ -264,4 +267,7 @@ pub const NL: Strings = Strings {
     overwrite_title: "Deze map bevat al bestanden",
     overwrite_subtitle: "{name} zou hier {files} vervangen. Dat zijn geen bestanden van {name} en ze gaan definitief verloren. Kies een andere map om ze te behouden.",
     error_unsafe_folder: "Andere gebruikers kunnen {path} wijzigen, dus {name} mag er niet met beheerdersrechten vanuit draaien. Verwijder de map of corrigeer de machtigingen en probeer het opnieuw.",
+    disk_image_start: "Dubbelklik op het symbool om te beginnen.",
+    disk_image_next: "Klik daarna op Installeren in het venster dat verschijnt.",
+    disk_image_blocked: "Geblokkeerd door macOS? Open Systeeminstellingen › Privacy en beveiliging en klik op Open toch.",
 };

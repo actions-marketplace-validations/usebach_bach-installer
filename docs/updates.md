@@ -506,7 +506,7 @@ Things to know:
   See [Binary deltas](#binary-deltas). A file that changed completely, or one
   under 64 KB, goes in whole.
 - A patch is a setup file itself, so it carries the setup runtime (about
-  10 MB). `bach build` only puts a patch in the feed when it's at least a fifth
+  13 MB). `bach build` only puts a patch in the feed when it's at least a fifth
   smaller than the full file, and says so when it leaves it out. Force it with
   `bach feed … --patch`.
 - Build the patch from the setup file you published for that version (keep

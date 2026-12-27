@@ -49,6 +49,12 @@ pub fn row_count(manifest: &Manifest, removing: bool) -> usize {
     1 + manifest.components.len() + offered
 }
 
+/// A path as a row shows it, allowed to wrap after each folder. The zero-width spaces take no room;
+/// without them a long Windows path breaks after "C:" and then in the middle of a name.
+fn wrappable(path: &std::path::Path) -> String {
+    path.display().to_string().replace('\\', "\\\u{200B}").replace('/', "/\u{200B}")
+}
+
 impl SetupView {
     pub(super) fn ready_page(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let theme = cx.theme().clone();
@@ -82,7 +88,7 @@ impl SetupView {
         let list = div()
             .id("setup-choices")
             .track_scroll(&self.choices_scroll)
-            .on_scroll_wheel(cx.listener(|_, _, _, cx| cx.notify()))
+            .on_scroll(cx.listener(|_, _, _, cx| cx.notify()))
             .size_full()
             .overflow_y_scroll();
         // Separate rows are cards of their own; joined ones share this one.
@@ -97,9 +103,9 @@ impl SetupView {
                 if index == 0 {
                     tile.w_full()
                 } else if alone && index + 1 == count {
-                    tile.flex_grow().flex_basis(relative(0.45)).max_w(relative(0.494))
+                    tile.flex_grow(1.).flex_basis(relative(0.45)).max_w(relative(0.494))
                 } else {
-                    tile.flex_grow().flex_basis(relative(0.45))
+                    tile.flex_grow(1.).flex_basis(relative(0.45))
                 }
             });
             list.flex().flex_row().flex_wrap().content_start().gap(px(8.)).children(tiles)
@@ -124,8 +130,7 @@ impl SetupView {
     /// A thin thumb showing where the card is scrolled, when it scrolls.
     fn scrollbar(&self, theme: &Theme) -> Option<AnyElement> {
         let handle = &self.choices_scroll;
-        let thumb =
-            Thumb::new(f32::from(handle.bounds().size.height), f32::from(handle.max_offset().height), f32::from(-handle.offset().y))?;
+        let thumb = Thumb::new(f32::from(handle.bounds().size.height), f32::from(handle.max_offset().y), f32::from(-handle.offset().y))?;
         Some(
             div()
                 .absolute()
@@ -158,7 +163,7 @@ impl SetupView {
         let manifest = &self.package.manifest;
         let mut rows = vec![Choice {
             title: texts.get(Key::location),
-            description: Some(self.dir.display().to_string()),
+            description: Some(wrappable(&self.dir)),
             icon: "folder-filled",
             action: Action::Location,
         }];
@@ -174,7 +179,7 @@ impl SetupView {
                     .filter_map(|template| bach_pack::paths::expand_data_folder(template, |name| std::env::var(name).ok()))
                 {
                     description.push('\n');
-                    description.push_str(&folder.display().to_string());
+                    description.push_str(&wrappable(&folder));
                 }
                 rows.push(Choice {
                     title: texts.get(Key::delete_data),
