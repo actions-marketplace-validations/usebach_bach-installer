@@ -45,6 +45,9 @@ EOF
 /usr/bin/openssl pkcs12 -export -inkey "$work/key.pem" -in "$work/cert.pem" -out "$work/identity.p12" -passout pass:throwaway
 
 security create-keychain -p throwaway "$keychain"
+# Without settings it never locks itself. A new keychain locks after five minutes, the builds below
+# take longer on a slow runner, and codesign then waits for a password nobody types.
+security set-keychain-settings "$keychain"
 security unlock-keychain -p throwaway "$keychain"
 security import "$work/identity.p12" -k "$keychain" -P throwaway -T /usr/bin/codesign >/dev/null
 security set-key-partition-list -S apple-tool:,apple: -s -k throwaway "$keychain" >/dev/null
