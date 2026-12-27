@@ -15,8 +15,8 @@ mod engines;
 /// What the project says about itself; None where it doesn't say.
 #[derive(Debug, Default, PartialEq)]
 pub struct Detected {
-    /// "Rust", "Tauri", "Wails", "Electron", ".NET", "Flutter", "PyInstaller", "Qt", "Godot" or
-    /// "Unity", for the message `bach init` prints.
+    /// "Rust", "Tauri", "Wails", "Electron", ".NET", "Flutter", "PyInstaller", "Qt", "Godot",
+    /// "Unity", "Go" or "Python", for the message `bach init` prints.
     pub stack: &'static str,
     pub name: Option<String>,
     pub version: Option<String>,
@@ -39,7 +39,9 @@ pub fn detect(dir: &Path) -> Option<Detected> {
         .or_else(|| flutter(dir))
         .or_else(|| pyinstaller(dir))
         .or_else(|| qt(dir))
-        .or_else(|| rust(dir))?;
+        .or_else(|| rust(dir))
+        .or_else(|| go(dir))
+        .or_else(|| python(dir))?;
     // A name from a manifest (`@scope/my-app`, `Notes: Pro`) goes into
     // `app.name`, which becomes a folder and a registry key. Whatever it can't
     // be, `bach init` drops, so the folder's own name is used and the config it
@@ -367,6 +369,52 @@ fn rust(dir: &Path) -> Option<Detected> {
     })
 }
 
+/// A Go program: go.mod. `go build -o build/` puts it in the folder the config names.
+fn go(dir: &Path) -> Option<Detected> {
+    let text = std::fs::read_to_string(dir.join("go.mod")).ok()?;
+    let module = text.lines().find_map(|line| line.trim().strip_prefix("module "))?.trim().trim_matches('"');
+    // github.com/owner/tool/v2 is the tool "tool", by "owner".
+    let parts: Vec<&str> = module.split('/').collect();
+    let is_major = |part: &str| part.len() > 1 && part.starts_with('v') && part[1..].chars().all(|c| c.is_ascii_digit());
+    let stem = parts.iter().rev().find(|part| !part.is_empty() && !is_major(part))?.to_string();
+    let publisher = (parts.len() > 2 && parts[0].contains('.')).then(|| parts[1].to_string());
+    Some(Detected {
+        stack: "Go",
+        name: Some(title_case(&stem)),
+        executable: Some(format!("{stem}.exe")),
+        publisher,
+        source: Some("build".into()),
+        exclude: clutter(),
+        ..Detected::default()
+    })
+}
+
+/// A Python project without a PyInstaller spec yet: pyproject.toml's `[project]`.
+/// PyInstaller's folder build (`--onedir`) is what it will pack.
+fn python(dir: &Path) -> Option<Detected> {
+    let manifest: toml::Value = toml::from_str(&std::fs::read_to_string(dir.join("pyproject.toml")).ok()?).ok()?;
+    let project = manifest.get("project")?;
+    let text = |key: &str| project.get(key).and_then(|value| value.as_str()).map(String::from);
+    let stem = text("name")?;
+    let author = project
+        .get("authors")
+        .and_then(|authors| authors.as_array())
+        .and_then(|authors| authors.first())
+        .and_then(|author| author.get("name"))
+        .and_then(|name| name.as_str())
+        .map(String::from);
+    Some(Detected {
+        stack: "Python",
+        name: Some(title_case(&stem)),
+        version: text("version"),
+        publisher: author,
+        executable: Some(format!("{stem}.exe")),
+        source: Some(format!("dist/{stem}")),
+        exclude: vec!["*.pdb".into(), "*.log".into(), "__pycache__/**".into(), "Thumbs.db".into(), ".DS_Store".into()],
+        ..Detected::default()
+    })
+}
+
 /// What `cargo build --release` leaves next to the program.
 /// Files every build folder collects and no installer needs.
 fn clutter() -> Vec<String> {
@@ -408,6 +456,16 @@ mod tests {
             std::fs::write(path, text).unwrap();
         }
         dir
+    }
+
+    #[test]
+    fn go_and_python_projects_are_read() {
+        let found = detect(&project("go", &[("go.mod", "module github.com/ada/my-notes/v2\n\ngo 1.23\n")])).unwrap();
+        assert_eq!((found.stack, found.name.as_deref(), found.publisher.as_deref()), ("Go", Some("My Notes"), Some("ada")));
+        assert_eq!(found.executable.as_deref(), Some("my-notes.exe"));
+        let toml = "[project]\nname = \"tally\"\nversion = \"2.1.0\"\nauthors = [{ name = \"Ada\" }]\n";
+        let found = detect(&project("python", &[("pyproject.toml", toml)])).unwrap();
+        assert_eq!((found.stack, found.version.as_deref(), found.source.as_deref()), ("Python", Some("2.1.0"), Some("dist/tally")));
     }
 
     /// A project file is not trusted: whatever it says can't add settings to the config

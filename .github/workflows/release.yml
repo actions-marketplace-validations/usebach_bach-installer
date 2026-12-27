@@ -50,6 +50,10 @@ on:
         description: Build and write the notes, but don't commit, tag or release
         type: boolean
         default: false
+      npm_only:
+        description: Only publish an existing release to npm, like 0.12.0
+        type: string
+        required: false
 
 permissions:
   contents: write
@@ -67,6 +71,7 @@ jobs:
     # skipped before a single step runs. Writers could edit this line on a
     # branch, so the repository's rulesets keep main and the v* tags safe too.
     if: >-
+      !inputs.npm_only &&
       github.ref == 'refs/heads/main' &&
       github.actor == 'leifiyoo' &&
       github.triggering_actor == 'leifiyoo'
@@ -397,7 +402,8 @@ jobs:
       - name: Build and pack bach
         shell: pwsh
         run: |
-          cargo build --release -p bach-setup
+          # The same packages both times (see scripts/build-release.ps1).
+          cargo build --release -p bach-cli -p bach-setup
           if ($LASTEXITCODE -ne 0) { throw 'The ARM64 runtime build failed.' }
           $env:BACH_RUNTIME_SHA256 = (Get-FileHash -Algorithm SHA256 target/release/bach-setup.exe).Hash.ToLower()
           cargo build --release -p bach-cli -p bach-setup
@@ -430,46 +436,50 @@ jobs:
   # `npm install --global @usebach/cli`: the programs the jobs above put on the
   # release go into one npm package per platform (@usebach/cli-<platform>)
   # and the package people install (@usebach/cli), so npm and the GitHub
-  # release can never disagree. It publishes with provenance. It needs the
-  # NPM_TOKEN secret (an npm automation token for the @usebach scope); without
-  # it the job says so and the release carries on. A version that is already
-  # on npm is skipped, so running the failed job again is safe.
+  # release can never disagree. It publishes with provenance and without a
+  # token: each of the seven packages names this repository and release.yml as
+  # its trusted publisher on npmjs.com, with "npm publish" allowed. A version
+  # that is already on npm is skipped, so running the job again is safe. To
+  # publish a release that is out but missing on npm, start the workflow with
+  # npm_only set to its version; every other job is then skipped.
   npm:
     name: Publish to npm
     needs: [release, cli, windows-arm64]
-    if: ${{ !inputs.dry_run && !inputs.draft }}
+    # always(), so a skipped release job (npm_only) doesn't skip this one.
+    if: >-
+      always() &&
+      github.ref == 'refs/heads/main' &&
+      github.actor == 'leifiyoo' &&
+      github.triggering_actor == 'leifiyoo' &&
+      (inputs.npm_only != '' ||
+      (needs.release.result == 'success' && needs.cli.result == 'success' &&
+      needs.windows-arm64.result == 'success' && !inputs.dry_run && !inputs.draft))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
       id-token: write
     env:
-      VERSION: ${{ needs.release.outputs.version }}
-      HAS_TOKEN: ${{ secrets.NPM_TOKEN != '' }}
+      VERSION: ${{ inputs.npm_only || needs.release.outputs.version }}
     steps:
       - name: Check out the release tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: v${{ needs.release.outputs.version }}
+          ref: v${{ env.VERSION }}
           persist-credentials: false
 
-      - name: Say so when there is no npm token
-        if: ${{ env.HAS_TOKEN != 'true' }}
-        run: echo "::warning::The NPM_TOKEN secret isn't set, so @usebach/cli was not published to npm. Add the secret, then run this job again."
-
       - name: Install Bun
-        if: ${{ env.HAS_TOKEN == 'true' }}
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
 
       - name: Install Node.js
-        if: ${{ env.HAS_TOKEN == 'true' }}
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          # Publishing without a token needs npm 11.5.1 or later; Node 24 has it.
+          node-version: 24
+          package-manager-cache: false
           registry-url: https://registry.npmjs.org
 
       - name: Download the release's programs
-        if: ${{ env.HAS_TOKEN == 'true' }}
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -488,20 +498,21 @@ jobs:
           done
 
       - name: Build the packages
-        if: ${{ env.HAS_TOKEN == 'true' }}
         run: bun scripts/build-npm.mjs --version "$VERSION" --binaries dist/bin --out dist/npm
 
       - name: Publish the packages
-        if: ${{ env.HAS_TOKEN == 'true' }}
         shell: bash
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           PRERELEASE: ${{ inputs.prerelease }}
+          NPM_ONLY: ${{ inputs.npm_only }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           # Pre-releases go under the "next" tag, so `npm install` keeps
           # giving people the newest stable version.
           tag=latest
           if [ "$PRERELEASE" = "true" ] || [[ "$VERSION" == *-* ]]; then tag=next; fi
+          # Catching up an older release must not move `latest` backwards.
+          if [ -n "$NPM_ONLY" ] && [ "$(gh api "repos/${{ github.repository }}/releases/latest" --jq .tag_name)" != "v$VERSION" ]; then tag=next; fi
           # The platform packages first: the main package depends on them.
           for name in cli-win32-x64 cli-win32-arm64 cli-linux-x64 cli-linux-arm64 cli-darwin-x64 cli-darwin-arm64 cli; do
             package="@usebach/$name"

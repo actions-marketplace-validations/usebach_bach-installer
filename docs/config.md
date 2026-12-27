@@ -33,6 +33,17 @@ default, so a five-line config already builds a complete installer.
 - [Deploying with Intune](#deploying-with-intune)
 - [Checking a setup file](#checking-a-setup-file), [a download page](#a-download-page) and [failing on warnings](#failing-on-warnings)
 
+## Misspelled settings
+
+A setting Bach Installer doesn't know stops `bach check` and `bach build`. When
+it looks like a typo, the error names the setting you probably meant:
+
+```
+unknown setting `acent`; did you mean `accent`?
+```
+
+A file with neither `[files]` nor `[macos]` is an error too.
+
 ## config_version
 
 Optional, first in the file: `config_version = 1`. It says which version of this
@@ -58,7 +69,7 @@ files keep working. `bach init` writes it. A version this Bach Installer doesn't
 | Setting | Required | Meaning |
 | --- | --- | --- |
 | `source` | yes | The folder whose contents are installed, subfolders included. |
-| `exclude` | no | Patterns to leave out. `*` matches within a name, `**` across folders, `?` one character. A pattern without `/` matches file names anywhere (`*.pdb`); one with `/` matches from the top of `source` (`docs/**`). Case doesn't matter. |
+| `exclude` | no | Patterns to leave out. `*` matches within a name, `**` across folders, `?` one character. A pattern without `/` matches file names anywhere (`*.pdb`); one with `/` matches from the top of `source` (`docs/**`). `**/` stands for whole folders or none, so `**/cache/*` leaves out what is in any folder named `cache`, not in `mycache`. Case doesn't matter. |
 | `allow_secrets` | no | Patterns (same rules as `exclude`) for files that look like secrets but are meant to ship. |
 
 `bach check` and `bach build` stop when the source folder holds a file that
@@ -1224,9 +1235,10 @@ a text is given in only one, `bach check` points it out.
 | `problem_title`, `problem_damaged` (`{error}`) | The page a damaged setup file shows. |
 | `downgrade_title`, `downgrade_subtitle` (`{old_version}`), `downgrade_button` | Installing over a newer version. `downgrade_button` also confirms the next one. |
 | `error_unsafe_folder` | A machine-wide app's install folder that ordinary users can change. |
+| `disk_image_start`, `disk_image_next`, `disk_image_blocked` | The picture in the macOS disk image, not the window: the line under its title, the line under the icon, and the hint for a Mac that blocks the Setup app (left out for a notarized one). `install_title` is the picture's title. The picture uses the app's first language, or English when the app offers it. |
 | `overwrite_title`, `overwrite_subtitle` (`{files}`) | A first install into a folder that already holds files the install would replace: the window names up to five of them (and how many more) before it installs. |
 | `close_app`, `error_close_app` | "Close and continue", and what it says when the app won't close. |
-| `support_save`, `support_saved`, `support_failed` | The failed page's button "Save support info", what it says once the file is on the desktop, and when it couldn't be saved. The button writes `<app id>-support.txt` to the desktop: the app's name, version and id, Bach Installer's version, the Windows build, the processor type, whether setup is elevated, the install folder, the free space, the failure's sentence and setup's log, with the user's name and profile folder replaced and no key and no app files. Nothing is sent. |
+| `support_save`, `support_saved`, `support_failed` | The failed page's button "Save support info", what it says once the file is on the desktop, and when it couldn't be saved. The button writes `<app id>-support.txt` to the desktop: the app's name, version and id, Bach Installer's version, the Windows build (the macOS version on a Mac), the processor type, whether setup is elevated, the install folder, the free space, the failure's sentence and setup's log, with the user's name and profile folder replaced and no key and no app files. Nothing is sent. |
 | `requirement_title`, `requirement_subtitle`, `requirement_button` (all `{requirement}`), `requirement_skip` | The page for a missing requirement, and its "Continue anyway" button. |
 | `step_downloading`, `error_download` (`{error}`) | Updating from the app. |
 | `step_finding`, `step_fetching`, `error_fetch` (`{error}`) | The online installer's labels, and what it says when it can't download. |
@@ -1448,6 +1460,7 @@ notarize = "example-notary"                # a notarytool keychain profile
 ```bash
 bach build --platform macos --pkg                 # also an installer package for MDM tools
 bach build                                        # every platform bach.toml describes
+bach build --out release/                         # a folder keeps the configured file name
 bach build --sign                                 # sign (and notarize) with [macos.signing]
 ```
 
@@ -1461,9 +1474,10 @@ Wrote dist/Hello-Setup-1.0.0.dmg (9.3 MB)
   and Intel. It comes from the release (next to `bach`, or downloaded and checked against its
   SHA-256, like the Windows one), or `--runtime-macos FILE` (`BACH_RUNTIME_MACOS`) names it. After
   `cargo build` on a Mac, `target/release/bach-setup` is found too.
-- **What the user gets.** They open the `.dmg`, whose window shows one large icon, `Install Hello`, and
-  double-click it (on a Mac, `bach build` lays the window out through Finder; where Finder doesn't answer, the image
-  opens in Finder's default look). The Setup app opens a small window; for an app that is one bundle it asks nothing but
+- **What the user gets.** They open the `.dmg` and see a small window with one large icon, `Install Hello`,
+  on a picture that says what to do: double-click the icon, then click Install. Unless the build is notarized, a last line says how
+  to open it when macOS blocks it. `bach build` writes the window's layout into the image itself, so it looks the
+  same from a CI server as from your desk; the picture needs Swift (Xcode's command line tools). The Setup app opens a small window; for an app that is one bundle it asks nothing but
   "Install" (options the config offers are rows in it). An app that is one bundle (`Hello.app` and nothing beside it) goes
   straight into `~/Applications` (or `/Applications` with `installer.scope = "machine"`, which an administrator can write
   without a prompt; setup never runs as root): one icon, and no folder, shortcut or question unless the config asks. Anything
@@ -1584,6 +1598,13 @@ install_subtitle = { en = "Say hello in style.", de = "Sag Hallo mit Stil." }
 data = ['%APPDATA%\Hello', '%LOCALAPPDATA%\Hello\Cache']
 data_description = { en = "Your settings and the download cache.", de = "Deine Einstellungen und der Download-Cache." }
 ```
+
+## Setup's log
+
+Every install, update and removal writes a log to `%TEMP%\<app id>-setup.log`
+(`--log FILE` names another). Each line starts with the seconds since the run
+began, and the first line says when that was (UTC). The log of the run before is
+kept beside it as `<app id>-setup.previous.log`.
 
 ## Silent installs
 
@@ -1841,7 +1862,7 @@ Open the `.msi` (double-click, or remove it under Settings › Apps) and you get
 same window as the setup file's, not Windows Installer's plain progress box: the
 same style and layout, the install folder, the options, the license, the
 requirements, "Repair" and the removal page, in the user's language. The package
-carries a small copy of the setup program for it (about 10 MB). The window asks
+carries a small copy of the setup program for it (about 13 MB). The window asks
 the questions and then calls Windows Installer with the answers, so the install is
 a real one (the same files, shortcuts, registry values, upgrade rules and Settings ›
 Apps entry as below), and its progress bar follows Windows Installer's own. Cancelling

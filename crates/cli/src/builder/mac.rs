@@ -13,6 +13,9 @@ use bach_pack::manifest::Platform;
 
 use super::*;
 
+#[path = "dmg.rs"]
+mod dmg;
+
 /// The macOS build of the project `options` names.
 pub(super) fn build(options: BuildOptions, mut project: Project, started: Instant) -> Result<Built> {
     let BuildOptions { out, runtime, fast, online, key_file, sign, strict, msi, patch_from, pkg, feed_from, .. } = options;
@@ -94,7 +97,11 @@ pub(super) fn build(options: BuildOptions, mut project: Project, started: Instan
             .with_extension(format!("partial.{}", output.extension().map(|ext| ext.to_string_lossy().into_owned()).unwrap_or_default()));
         let _ = fs::remove_file(&partial);
         match container {
-            MacContainer::Dmg => make_dmg(&staging, &app.name, &partial)?,
+            MacContainer::Dmg => {
+                let notarized = signing.is_some_and(|signing| signing.notary_profile.is_some());
+                let instructions = dmg::Instructions::of(&project.manifest, notarized);
+                dmg::make(&staging, &app.name, &instructions, &partial)?
+            }
             MacContainer::Zip => make_zip(&staging, &partial)?,
         }
         if output.exists() {
@@ -147,16 +154,10 @@ pub(super) fn build(options: BuildOptions, mut project: Project, started: Instan
         output::result("size", final_size);
         output::result("packed", written.packed);
     }
-    field(
-        "Packed",
-        format!(
-            "{} of {} ({:.0}%), in {:.1}s",
-            output::size(written.packed),
-            output::size(installed),
-            written.packed as f64 / installed as f64 * 100.0,
-            started.elapsed().as_secs_f32()
-        ),
-    );
+    field("Packed", output::packed(written.packed, installed, started.elapsed()));
+    if !output::json() {
+        field("SHA-256", crate::feed::digest_of(&output)?.0);
+    }
     Ok(Built { path: output, profile: None, kind: project.kind, size })
 }
 
@@ -177,6 +178,9 @@ fn pkg_location(project: &Project) -> String {
 
 /// Copies the app's files, with their permissions and links, into `root`: what the package installs.
 fn stage_pkg_root(project: &Project, root: &Path) -> Result<()> {
+    #[cfg(unix)]
+    let modes: std::collections::HashMap<&str, Option<u32>> =
+        project.manifest.files.iter().map(|file| (file.path.as_str(), file.mode)).collect();
     for source in &project.sources {
         let target = bach_pack::paths::under(root, &source.packaged);
         if let Some(parent) = target.parent() {
@@ -186,7 +190,7 @@ fn stage_pkg_root(project: &Project, root: &Path) -> Result<()> {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let mode = project.manifest.files.iter().find(|file| file.path == source.packaged).and_then(|file| file.mode).unwrap_or(0o644);
+            let mode = modes.get(source.packaged.as_str()).copied().flatten().unwrap_or(0o644);
             fs::set_permissions(&target, fs::Permissions::from_mode(mode & 0o777))?;
         }
     }
@@ -335,215 +339,6 @@ fn notarize(signing: &MacSigning, dmg: &Path) -> Result<()> {
         bail!("the file was notarized, but stapling the ticket failed: {}", String::from_utf8_lossy(&stapled.stderr).trim());
     }
     Ok(())
-}
-
-/// A compressed disk image holding the folder's contents. Its window is laid out so opening it shows
-/// one big icon, "Install <app>", and nothing else: no toolbar, no sidebar, no status bar.
-fn make_dmg(folder: &Path, volume: &str, output: &Path) -> Result<()> {
-    // The picture behind the icon, with the app's name as its title; without Swift the window is plain.
-    let background = render_background(folder, &format!("Install {volume}"), "Double-click to install");
-    let volume: String = volume.chars().filter(|c| !c.is_control() && *c != '/' && *c != ':').take(27).collect();
-    let volume = if volume.trim().is_empty() { "Setup".to_string() } else { volume.trim().to_string() };
-    let hdiutil = |args: &[&std::ffi::OsStr]| -> Result<std::process::Output> {
-        Command::new("hdiutil").args(args).output().context("couldn't run hdiutil (it comes with macOS)")
-    };
-    let writable = output.with_extension("rw.dmg");
-    let _ = fs::remove_file(&writable);
-    let made = hdiutil(&[
-        "create".as_ref(),
-        "-quiet".as_ref(),
-        "-ov".as_ref(),
-        "-format".as_ref(),
-        "UDRW".as_ref(),
-        "-fs".as_ref(),
-        "HFS+".as_ref(),
-        "-volname".as_ref(),
-        volume.as_ref(),
-        "-srcfolder".as_ref(),
-        folder.as_os_str(),
-        writable.as_os_str(),
-    ])?;
-    if !made.status.success() {
-        bail!("hdiutil couldn't make the disk image: {}", String::from_utf8_lossy(&made.stderr).trim());
-    }
-    let item =
-        fs::read_dir(folder)?.flatten().map(|entry| entry.file_name().to_string_lossy().into_owned()).find(|name| name.ends_with(".app"));
-    if let Some(item) = item {
-        if !arrange_window(&writable, &volume, &item, background) {
-            say!("  note: the disk image's window couldn't be arranged (Finder didn't answer), so it opens in Finder's default look");
-        }
-    }
-    let converted = hdiutil(&[
-        "convert".as_ref(),
-        "-quiet".as_ref(),
-        writable.as_os_str(),
-        "-format".as_ref(),
-        "UDZO".as_ref(),
-        "-imagekey".as_ref(),
-        "zlib-level=9".as_ref(),
-        "-o".as_ref(),
-        output.as_os_str(),
-    ]);
-    let _ = fs::remove_file(&writable);
-    let converted = converted?;
-    if !converted.status.success() {
-        bail!(
-            "hdiutil couldn't compress the disk image: {} {}",
-            String::from_utf8_lossy(&converted.stderr).trim(),
-            String::from_utf8_lossy(&converted.stdout).trim()
-        );
-    }
-    Ok(())
-}
-
-/// Draws the disk image's background into `folder/.background` (a hidden folder, so Finder shows only
-/// the app). Needs Swift, which comes with Xcode's command line tools; false when it isn't there.
-fn render_background(folder: &Path, title: &str, subtitle: &str) -> bool {
-    const SOURCE: &str = include_str!("dmg_background.swift");
-    let dir = folder.join(".background");
-    if fs::create_dir_all(&dir).is_err() {
-        return false;
-    }
-    let script = std::env::temp_dir().join(format!("bach-dmg-background-{}.swift", std::process::id()));
-    if fs::write(&script, SOURCE).is_err() {
-        return false;
-    }
-    let target = dir.join("background.png");
-    let child = Command::new("swift")
-        .arg(&script)
-        .arg(&target)
-        .arg(title)
-        .arg(subtitle)
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn();
-    let mut drawn = false;
-    if let Ok(mut child) = child {
-        let started = Instant::now();
-        while started.elapsed() < std::time::Duration::from_secs(90) {
-            match child.try_wait() {
-                Ok(Some(status)) => {
-                    drawn = status.success();
-                    break;
-                }
-                Ok(None) => std::thread::sleep(std::time::Duration::from_millis(200)),
-                Err(_) => break,
-            }
-        }
-        if !drawn {
-            let _ = child.kill();
-            let _ = child.wait();
-        }
-    }
-    let _ = fs::remove_file(&script);
-    if !drawn || !target.is_file() {
-        let _ = fs::remove_dir_all(&dir);
-        return false;
-    }
-    true
-}
-
-/// Opens the writable image, has Finder lay its window out (icon view, one large icon, no toolbar) and
-/// closes it again. Finder scripting needs a signed-in desktop session and may ask the user once to let
-/// the terminal control Finder; when it can't, the image is simply left with Finder's default window.
-fn arrange_window(image: &Path, volume: &str, item: &str, background: bool) -> bool {
-    // Tests and scripts that only need a working image skip Finder, which can take a while to answer.
-    if std::env::var_os("BACH_NO_DMG_LAYOUT").is_some() {
-        return true;
-    }
-    let mount = Path::new("/Volumes").join(volume);
-    if mount.exists() {
-        // A volume of that name is open already; Finder would lay out the wrong one.
-        return false;
-    }
-    // Without -quiet, attach lists what it mounted ("/dev/disk4s1 ... /Volumes/Name"): the disk to let go of at the end.
-    let attached = Command::new("hdiutil").args(["attach", "-readwrite", "-noverify", "-noautoopen"]).arg(image).output();
-    let Some(attached) = attached.ok().filter(|output| output.status.success()) else {
-        return false;
-    };
-    let device = String::from_utf8_lossy(&attached.stdout)
-        .lines()
-        .filter_map(|line| line.split_whitespace().next())
-        .find(|first| first.starts_with("/dev/disk"))
-        .map(|first| {
-            // "/dev/disk4s1" belongs to the whole disk "/dev/disk4".
-            let digits: String = first.trim_start_matches("/dev/disk").chars().take_while(char::is_ascii_digit).collect();
-            format!("/dev/disk{digits}")
-        })
-        .unwrap_or_else(|| mount.to_string_lossy().into_owned());
-    const SCRIPT: &str = "set vol to system attribute \"BACH_VOLUME\"\n\
-        set itemName to system attribute \"BACH_ITEM\"\n\
-        tell application \"Finder\"\n\
-          tell disk vol\n\
-            open\n\
-            set current view of container window to icon view\n\
-            set toolbar visible of container window to false\n\
-            set statusbar visible of container window to false\n\
-            set the bounds of container window to {200, 140, 760, 500}\n\
-            set opts to the icon view options of container window\n\
-            set arrangement of opts to not arranged\n\
-            set icon size of opts to 128\n\
-            if (system attribute \"BACH_BACKGROUND\") is not \"\" then set background picture of opts to (POSIX file (system attribute \"BACH_BACKGROUND\") as alias)\n\
-            set text size of opts to 13\n\
-            set position of item itemName of container window to {280, 215}\n\
-            update without registering applications\n\
-            delay 1\n\
-            close\n\
-          end tell\n\
-        end tell";
-    let child = Command::new("osascript")
-        .arg("-e")
-        .arg(SCRIPT)
-        .env("BACH_VOLUME", volume)
-        .env("BACH_ITEM", item)
-        .env(
-            "BACH_BACKGROUND",
-            if background { mount.join(".background/background.png").to_string_lossy().into_owned() } else { String::new() },
-        )
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::piped())
-        .spawn();
-    let mut arranged = false;
-    if let Ok(mut child) = child {
-        let started = Instant::now();
-        loop {
-            match child.try_wait() {
-                Ok(Some(status)) => {
-                    arranged = status.success();
-                    if !arranged {
-                        let mut why = String::new();
-                        if let Some(mut pipe) = child.stderr.take() {
-                            let _ = std::io::Read::read_to_string(&mut pipe, &mut why);
-                        }
-                        eprintln!("  Finder said: {}", why.trim());
-                    }
-                    break;
-                }
-                Ok(None) if started.elapsed() > std::time::Duration::from_secs(30) => {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                    break;
-                }
-                Ok(None) => std::thread::sleep(std::time::Duration::from_millis(200)),
-                Err(_) => break,
-            }
-        }
-    }
-    // Finder writes the window's look (`.DS_Store`) when the volume is ejected; a busy volume is detached with force.
-    let _ = Command::new("sync").status();
-    // The image must be let go of before it is compressed: a window Finder still holds is closed by force.
-    for attempt in 0..8 {
-        let mut command = Command::new("hdiutil");
-        command.args(["detach", "-quiet"]);
-        if attempt >= 2 {
-            command.arg("-force");
-        }
-        if command.arg(&device).output().is_ok_and(|output| output.status.success()) {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_secs(1));
-    }
-    arranged
 }
 
 /// A zip of the folder's contents that keeps program permissions, for hosts without `hdiutil`.

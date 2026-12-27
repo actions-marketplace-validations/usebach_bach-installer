@@ -10,7 +10,7 @@ mod value;
 pub use easing::*;
 pub use presets::*;
 pub use spring::Spring;
-pub use value::{AnimatedValue, Tween};
+pub use value::{AnimatedValue, Motion, Tween};
 
 use gpui::{App, Global, Window};
 

@@ -5,7 +5,7 @@ default-members = ["crates/pack", "crates/cli", "crates/setup"]
 
 [workspace.package]
 edition = "2021"
-version = "0.11.5"
+version = "0.12.0"
 license = "MIT"
 repository = "https://github.com/usebach/bach-installer"
 
@@ -25,7 +25,8 @@ opt-level = 3
 # Smaller programs: the setup runtime is part of every setup file, so each
 # megabyte here is a megabyte in every download. Measured on bach-setup.exe:
 # thin LTO 11.2 MB, fat LTO 10.8 MB, fat LTO and opt-level "s" 9.0 MB, with
-# the same install speed (see docs/config.md). Panics still unwind.
+# the same install speed (see docs/config.md). Those were measured with GPUI
+# 0.2; with 0.3 the last one is 12.3 MB. Panics still unwind.
 lto = "fat"
 codegen-units = 1
 opt-level = "s"

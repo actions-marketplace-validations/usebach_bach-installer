@@ -112,7 +112,7 @@ case, an app that installs for one user, with settings instead of code:
   [`[macos]`](docs/config.md#macos).
 
 **Use something else when** you need drivers, custom install-time scripts, or
-a small stub: a Bach Installer setup file adds about 10 MB to your app. For Group Policy
+a small stub: a Bach Installer setup file adds about 13 MB to your app. For Group Policy
 and Intune, `bach build --msi` also writes a Windows Installer package.
 
 ## What setup files can do
@@ -134,18 +134,19 @@ Every setting is in the [config reference](docs/config.md).
 | Command | What it does |
 | --- | --- |
 | `bach import` | Writes a first `bach.toml` from an Inno Setup or NSIS script, and lists what it couldn't convert |
-| `bach init` | Writes a starter `bach.toml`, filled in for Rust, Tauri, Electron, .NET, Godot and Unity projects, plus a release workflow in a GitHub checkout |
-| `bach check` | Validates the config and lists every file and option; `--strict` turns a warning into an error |
+| `bach init` | Writes a starter `bach.toml`, filled in for Rust, Tauri, Electron, .NET, Godot, Unity, Go, Python and other projects, plus a release workflow in a GitHub checkout |
+| `bach check` | Validates the config and lists the options and the files (the first 40; `--all` for every one); `--strict` turns a warning into an error |
 | `bach preview` | Opens the real window without installing (the Windows one on Windows, the macOS one on a Mac); try `--theme dark`, `--lang de`, `--style arcade`, `--layout showcase` |
 | `bach watch` | Like `preview`, and reopens the window every time you save `bach.toml` |
 | `bach build` | Writes the setup file of every platform bach.toml describes (`--platform windows\|macos`); `--online`, `--msi`, `--pkg`, `--patch-from OLD.exe`, `--profile NAME`, `--sign` and more |
 | `bach styles`, `bach layouts` | List the built-in styles and layouts |
-| `bach inspect`, `bach verify`, `bach diff` | Show what a setup file carries, check it for damage, compare two versions |
+| `bach inspect`, `bach verify`, `bach diff` | Show what a setup file carries (`inspect --files` lists every file), check it for damage, compare two versions |
 | `bach test` | Installs, starts and removes a setup file in Windows Sandbox (or, with `--here`, on a CI runner) and reports what failed or was left behind |
 | `bach sign`, `bach key`, `bach feed-key` | Sign a setup file, make access keys, make the key that signs update feeds |
 | `bach feed`, `bach page`, `bach winget`, `bach choco`, `bach intune` | Write the update feed, a download page, and the winget, Chocolatey and Intune packages |
 | `bach version`, `bach workflow` | Raise the version in every file at once; add the one-click release workflow (`--macos` adds a Mac job) |
-| `bach doctor`, `bach update` | Check that a build can run; update `bach` itself |
+| `bach doctor`, `bach update` | Check that a build can run (exit code 1 when it can't); update `bach` itself |
+| `bach completions` | Prints tab completion for bash, zsh, fish, PowerShell or elvish |
 
 Run `bach` on its own for this list grouped by what you are doing, and `bach COMMAND --help` for the options of one command. Every flag is in the [CLI reference](https://usebach.app/docs/reference/cli/overview).
 

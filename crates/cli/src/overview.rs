@@ -66,7 +66,14 @@ const GROUPS: &[(&str, &[(&str, &str)])] = &[
             ("intune", "Write the Intune settings and detection script"),
         ],
     ),
-    ("Bach itself", &[("doctor", "Check that everything a build needs is in place"), ("update", "Update bach to the newest release")]),
+    (
+        "Bach itself",
+        &[
+            ("doctor", "Check that everything a build needs is in place"),
+            ("completions", "Print the tab completion script for your shell"),
+            ("update", "Update bach to the newest release"),
+        ],
+    ),
 ];
 
 /// Prints the overview.

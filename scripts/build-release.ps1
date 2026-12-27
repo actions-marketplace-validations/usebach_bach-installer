@@ -8,8 +8,11 @@ $root = Split-Path -Parent $PSScriptRoot
 Push-Location $root
 try {
     # bach has the runtime's SHA-256 built in, so it can tell a real
-    # bach-setup.exe from a swapped download: build the runtime first.
-    cargo build --release -p bach-setup
+    # bach-setup.exe from a swapped download: build, hash the runtime, then
+    # build again with the hash. Both builds name the same packages, because
+    # building bach-setup on its own gives its dependencies other features
+    # and so a different program than building it next to bach.
+    cargo build --release -p bach-cli -p bach-setup
     if ($LASTEXITCODE -ne 0) { throw 'The runtime build failed.' }
     $env:BACH_RUNTIME_SHA256 = (Get-FileHash -Algorithm SHA256 'target\release\bach-setup.exe').Hash.ToLower()
     cargo build --release -p bach-cli -p bach-setup

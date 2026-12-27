@@ -19,7 +19,8 @@ pub struct Facts<'a> {
     pub manifest: &'a Manifest,
     /// The sentence the failed page shows.
     pub message: &'a str,
-    pub windows_build: Option<u32>,
+    /// The system, as a line: "Windows build: 26100" or "macOS: 15.1".
+    pub system: String,
     pub elevated: bool,
     pub install_dir: &'a Path,
     pub free_bytes: Option<u64>,
@@ -39,9 +40,11 @@ impl Hide {
     /// From this process's environment.
     pub fn from_environment() -> Hide {
         let get = |name: &str| std::env::var(name).unwrap_or_default();
+        // A Mac names these two differently; without them nothing would be replaced there.
+        let (profile, user) = if cfg!(windows) { ("USERPROFILE", "USERNAME") } else { ("HOME", "USER") };
         Hide {
-            profile: get("USERPROFILE"),
-            user: get("USERNAME"),
+            profile: get(profile),
+            user: get(user),
             secrets: ["BACH_ACCESS_KEY"].iter().map(|name| get(name)).filter(|value| value.chars().count() >= 4).collect(),
         }
     }
@@ -57,7 +60,7 @@ pub fn report(facts: &Facts, hide: &Hide) -> String {
     let _ = writeln!(text, "App: {} {} (id {})", app.name, app.version, app.id);
     let _ = writeln!(text, "Publisher: {}", app.publisher);
     let _ = writeln!(text, "Setup built with Bach {}", bach_pack::VERSION);
-    let _ = writeln!(text, "Windows build: {}", facts.windows_build.map_or("unknown".to_string(), |build| build.to_string()));
+    let _ = writeln!(text, "{}", facts.system);
     let _ = writeln!(text, "Computer: {}", std::env::consts::ARCH);
     let _ = writeln!(text, "Setup runs as administrator: {}", if facts.elevated { "yes" } else { "no" });
     let _ = writeln!(text, "Install folder: {}", facts.install_dir.display());
@@ -79,10 +82,12 @@ pub fn redact(text: &str, hide: &Hide) -> String {
     for secret in &hide.secrets {
         out = replace_ignoring_case(&out, secret, "<key>");
     }
-    if !hide.profile.is_empty() {
-        out = replace_ignoring_case(&out, &hide.profile, "%USERPROFILE%");
+    // A home of "/" would turn every path into the placeholder.
+    if hide.profile.len() > 1 {
+        let shown = if hide.profile.starts_with('/') { "~" } else { "%USERPROFILE%" };
+        out = replace_ignoring_case(&out, &hide.profile, shown);
         // The same folder with forward slashes.
-        out = replace_ignoring_case(&out, &hide.profile.replace('\\', "/"), "%USERPROFILE%");
+        out = replace_ignoring_case(&out, &hide.profile.replace('\\', "/"), shown);
     }
     let user = hide.user.trim();
     if user.chars().count() >= 3 {
@@ -153,7 +158,7 @@ mod tests {
         let facts = Facts {
             manifest: &manifest,
             message: "Couldn't write C:\\Users\\Maria Schmidt\\AppData\\Local\\Programs\\Hello\\hello.exe.",
-            windows_build: Some(26100),
+            system: "Windows build: 26100".into(),
             elevated: false,
             install_dir: Path::new(r"C:\Users\Maria Schmidt\AppData\Local\Programs\Hello"),
             free_bytes: Some(42_000_000_000),
@@ -166,6 +171,12 @@ mod tests {
         for private in ["Maria", "Schmidt", "s3cret-KEY-value"] {
             assert!(!text.to_lowercase().contains(&private.to_lowercase()), "{private} is still in it:\n{text}");
         }
+    }
+
+    #[test]
+    fn a_mac_home_folder_is_replaced_too() {
+        let hide = Hide { profile: "/Users/maria".into(), user: "maria".into(), secrets: Vec::new() };
+        assert_eq!(redact("Writing /Users/maria/Applications/Hello for maria", &hide), "Writing ~/Applications/Hello for <user>");
     }
 
     #[test]
@@ -182,7 +193,7 @@ mod tests {
         let facts = Facts {
             manifest: &manifest,
             message: "x",
-            windows_build: None,
+            system: "Windows build: unknown".into(),
             elevated: true,
             install_dir: Path::new("D:\\Apps\\Hello"),
             free_bytes: None,

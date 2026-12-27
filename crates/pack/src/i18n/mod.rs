@@ -94,6 +94,8 @@ texts! {
     access_title, access_subtitle, access_hint, access_button, access_paste, access_wrong, access_get,
     step_running, error_run, step_migrating, error_patch_base,
     overwrite_title, overwrite_subtitle, error_unsafe_folder,
+    // The picture in a macOS disk image (`bach build`), not the window.
+    disk_image_start, disk_image_next, disk_image_blocked,
 }
 
 /// A language the setup window speaks.

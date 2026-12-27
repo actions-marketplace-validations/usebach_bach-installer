@@ -72,6 +72,7 @@ pub fn check_platforms(
     profile: Option<&str>,
     platform: Option<&str>,
     strict: bool,
+    every_file: bool,
 ) -> Result<()> {
     let text = bach_pack::textfile::read(config_path).with_context(|| format!("couldn't read {}", config_path.display()))?;
     let declared = config::declared(&text)?;
@@ -82,16 +83,25 @@ pub fn check_platforms(
         None if profile.is_some() => vec!["windows"],
         None => all.iter().filter(|(_, on)| *on).map(|(name, _)| *name).collect(),
     };
+    // Nothing declared: load it anyway, so the reader says what is wrong instead of this succeeding in silence.
+    let wanted = if wanted.is_empty() { vec!["windows"] } else { wanted };
     for (index, name) in wanted.iter().enumerate() {
         if index > 0 {
             say!();
         }
-        check_one(config_path, version, profile, (*name == "macos").then_some("macos"), strict)?;
+        check_one(config_path, version, profile, (*name == "macos").then_some("macos"), strict, every_file)?;
     }
     Ok(())
 }
 
-fn check_one(config_path: &Path, version: Option<&str>, profile: Option<&str>, platform: Option<&str>, strict: bool) -> Result<()> {
+fn check_one(
+    config_path: &Path,
+    version: Option<&str>,
+    profile: Option<&str>,
+    platform: Option<&str>,
+    strict: bool,
+    every_file: bool,
+) -> Result<()> {
     let project = load_platform(config_path, version, profile, None, platform)?;
     let manifest = &project.manifest;
     output::result("name", manifest.app.name.clone());
@@ -108,14 +118,13 @@ fn check_one(config_path: &Path, version: Option<&str>, profile: Option<&str>, p
     }
     summary(&project);
     say!();
-    for file in &manifest.files {
-        let ids: Vec<&str> = file.claimed_by().collect();
-        let component = if ids.is_empty() { String::new() } else { format!("  ({})", ids.join(" + ")) };
-        say!("  {:>10}  {}{component}", output::size(file.size), file.path);
-    }
+    crate::inspect::list_files(manifest, if every_file { usize::MAX } else { LISTED_FILES });
     output::warnings(&project.warnings);
     strict_gate(&project.warnings, strict)
 }
+
+/// How many files `bach check` lists before it says how many more there are.
+const LISTED_FILES: usize = 40;
 
 /// What `bach build` was asked for.
 pub struct BuildOptions<'a> {
@@ -231,6 +240,8 @@ pub fn build_all(options: BuildOptions, profiles: &[String], all: bool) -> Resul
         None if !profiles.is_empty() || all || options.profile.is_some() => vec!["windows"],
         None => [("windows", declared.windows), ("macos", declared.macos)].iter().filter(|(_, on)| *on).map(|(name, _)| *name).collect(),
     };
+    // Nothing declared: the Windows build says what is wrong instead of this succeeding in silence.
+    let platforms = if platforms.is_empty() { vec!["windows"] } else { platforms };
     if platforms.len() > 1 && options.out.is_some() {
         bail!("--out names one file, but this builds for {} platforms; leave --out out, or name one with --platform", platforms.len());
     }
@@ -345,7 +356,7 @@ pub fn build(options: BuildOptions) -> Result<Built> {
             "an online installer downloads the newest version through the update feed, so bach.toml needs an [updates] section (github = \"owner/repo\" or feed = \"https://…\")"
         );
     }
-    let output = out.map(Path::to_path_buf).unwrap_or_else(|| project.output.clone());
+    let output = out_path(out, &project.output);
     let runtime = runtime::find(runtime)?;
     let app = &project.manifest.app;
     let what = match (&project.profile, &project.arch) {
@@ -476,16 +487,11 @@ pub fn build(options: BuildOptions) -> Result<Built> {
         output::result("packed", packed);
     }
     let final_size = fs::metadata(&output).map(|meta| meta.len()).unwrap_or(0);
-    field(
-        "Packed",
-        format!(
-            "{} of {} ({:.0}%), in {:.1}s",
-            output::size(packed),
-            output::size(installed),
-            packed as f64 / installed as f64 * 100.0,
-            started.elapsed().as_secs_f32()
-        ),
-    );
+    field("Packed", output::packed(packed, installed, started.elapsed()));
+    // What a release page or a package manager asks for, of the file as it is now.
+    if !output::json() {
+        field("SHA-256", crate::feed::digest_of(&output)?.0);
+    }
     Ok(Built { path: output, profile: project.profile.clone(), kind: project.kind, size: final_size })
 }
 
@@ -560,11 +566,17 @@ fn record_hashes(manifest: &mut bach_pack::manifest::Manifest, sources: &[archiv
     if sources.len() != hashes.len() {
         bail!("the packing pass gave {} checksums for {} files", hashes.len(), sources.len());
     }
-    for (source, hash) in sources.iter().zip(hashes) {
-        let Some(entry) = manifest.files.iter_mut().find(|entry| entry.path == source.packaged) else {
+    // Looked up by path, not searched: an app can have tens of thousands of files.
+    let at: HashMap<&str, usize> = manifest.files.iter().enumerate().map(|(index, entry)| (entry.path.as_str(), index)).collect();
+    let mut found = Vec::with_capacity(sources.len());
+    for source in sources {
+        let Some(&index) = at.get(source.packaged.as_str()) else {
             bail!("the file list and the files to pack disagree about {}", source.packaged);
         };
-        entry.sha256 = Some(hash.clone());
+        found.push(index);
+    }
+    for (index, hash) in found.into_iter().zip(hashes) {
+        manifest.files[index].sha256 = Some(hash.clone());
     }
     Ok(())
 }
@@ -588,13 +600,13 @@ fn write_patch(project: &Project, old: &Path, runtime: &Path, output: &Path, key
             bach_pack::VERSION
         );
     }
-    let same_as_before = |path: &str, sha: Option<&String>, size: u64| {
-        earlier.files.iter().any(|entry| entry.path.eq_ignore_ascii_case(path) && entry.sha256.as_ref() == sha && entry.size == size)
-    };
+    let before: HashMap<String, _> = earlier.files.iter().map(|entry| (entry.path.to_ascii_lowercase(), entry)).collect();
+    let now: HashMap<&str, _> = project.manifest.files.iter().map(|entry| (entry.path.as_str(), entry)).collect();
     let mut patch = project.clone();
     patch.sources.retain(|source| {
-        let entry = project.manifest.files.iter().find(|entry| entry.path == source.packaged);
-        !entry.is_some_and(|entry| same_as_before(&entry.path, entry.sha256.as_ref(), entry.size))
+        !now.get(source.packaged.as_str()).is_some_and(|entry| {
+            before.get(&entry.path.to_ascii_lowercase()).is_some_and(|old| old.sha256 == entry.sha256 && old.size == entry.size)
+        })
     });
     patch.manifest.patch_from = Some(earlier.app.version.clone());
     let kept = patch.sources.len();
@@ -608,7 +620,7 @@ fn write_patch(project: &Project, old: &Path, runtime: &Path, output: &Path, key
     let wanted: HashMap<String, String> = patch
         .sources
         .iter()
-        .filter(|source| earlier.files.iter().any(|entry| entry.path.eq_ignore_ascii_case(&source.packaged) && entry.size >= MIN_DELTA))
+        .filter(|source| before.get(&source.packaged.to_ascii_lowercase()).is_some_and(|entry| entry.size >= MIN_DELTA))
         .map(|source| (source.packaged.to_ascii_lowercase(), source.packaged.clone()))
         .collect();
     let bases = read_bases(old, &earlier, &wanted).unwrap_or_else(|err| {
@@ -679,6 +691,17 @@ fn read_bases(old: &Path, earlier: &bach_pack::manifest::Manifest, wanted: &Hash
 
 fn summary(project: &Project) {
     crate::inspect::details(&project.manifest, project.encrypt);
+}
+
+/// Where to write: `--out`, or the config's output. A folder (one that exists, or a
+/// path that ends in a separator) keeps the file name the config gives.
+pub(crate) fn out_path(out: Option<&Path>, configured: &Path) -> PathBuf {
+    let Some(out) = out else { return configured.to_path_buf() };
+    let folder = out.is_dir() || out.to_string_lossy().ends_with(['/', '\\']);
+    match configured.file_name() {
+        Some(name) if folder => out.join(name),
+        _ => out.to_path_buf(),
+    }
 }
 
 /// `examples/hello/../../dist/x.exe` becomes `dist/x.exe`, without touching

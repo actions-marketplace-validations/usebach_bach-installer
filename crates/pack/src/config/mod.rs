@@ -18,6 +18,7 @@ mod services;
 mod style;
 mod system;
 mod text;
+mod unknown;
 mod unsigned;
 
 use std::collections::BTreeMap;
@@ -341,11 +342,11 @@ pub fn parse_with(text: &str, root: &Path, overrides: &Overrides) -> Result<Proj
         bail!("the macOS setup file has no profiles or [arch.*] builds; leave --profile and --arch out when building for macOS");
     }
     let (mut file, profile) = match &overrides.profile {
-        None => (toml::from_str::<File>(text).map_err(|err| anyhow::anyhow!("{}", err.to_string().trim()))?, None),
+        None => (toml::from_str::<File>(text).map_err(unknown::explain)?, None),
         Some(name) => {
             let applied = profile::apply(text, name)?;
             let file: File =
-                applied.table.try_into().map_err(|err| anyhow::anyhow!("with the profile \"{name}\": {}", err.to_string().trim()))?;
+                applied.table.try_into().map_err(|err| anyhow::anyhow!("with the profile \"{name}\": {}", unknown::explain(err)))?;
             (file, Some((name.clone(), applied.kind, applied.output)))
         }
     };
@@ -454,9 +455,8 @@ pub fn parse_with(text: &str, root: &Path, overrides: &Overrides) -> Result<Proj
     let app = check_app(&file.app, &executable, platform)?;
     if crate::version::compare(&app.version, &app.version).is_none() {
         warnings.push(format!(
-            "app.version is \"{}\", which isn't a version like 1.2.3 (dotted numbers, each up to 18446744073709551615, \
-             an optional leading v, then -pre-release and +build). Installed copies can't tell whether a setup file is newer, \
-             so they treat every one as an update and the downgrade protection does nothing",
+            "app.version is \"{}\", which isn't a version like 1.2.3 or 2.0.0-beta.1. Installed copies can't tell whether a setup file \
+             is newer, so they treat every one as an update and the downgrade protection does nothing",
             app.version
         ));
     }

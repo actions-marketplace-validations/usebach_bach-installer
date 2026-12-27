@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use anyhow::Result;
+use anyhow::{bail, Result};
 
 use bach_pack::manifest::Platform;
 
@@ -97,8 +97,9 @@ pub fn doctor(config: &Path) -> Result<()> {
     crate::output::result("problems", problems);
     if problems == 0 {
         say!("Ready to build.");
-    } else {
-        say!("Fix the {} above, then run bach doctor again.", if problems == 1 { "problem" } else { "problems" });
+        return Ok(());
     }
-    Ok(())
+    // An error, so that a pipeline that runs doctor first stops here.
+    let found = if problems == 1 { "1 problem" } else { "several problems" };
+    bail!("doctor found {found}; fix what it lists above and run it again")
 }

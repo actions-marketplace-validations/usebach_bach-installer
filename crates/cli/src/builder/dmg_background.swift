@@ -1,13 +1,14 @@
-// Draws the background of a macOS setup disk image: a calm warm page with the title and one line
-// under it. Run as `swift dmg_background.swift OUT.png TITLE SUBTITLE`; the picture is 560 by 360
-// points at twice the resolution, so it stays sharp on a Retina screen. Needs nothing but the
-// Swift that comes with Xcode's command line tools.
+// Draws the background of a macOS setup disk image: a calm warm page with the title, what to do, and
+// the app's icon left room for in the middle. Run as
+// `swift dmg_background.swift OUT.png TITLE START NEXT BLOCKED` (BLOCKED may be empty); the picture
+// is 560 by 380 points at twice the resolution, so it stays sharp on a Retina screen. Needs nothing
+// but the Swift that comes with Xcode's command line tools.
 import AppKit
 
 let arguments = CommandLine.arguments
-guard arguments.count >= 4 else { exit(2) }
-let output = arguments[1], title = arguments[2], subtitle = arguments[3]
-let width = 560, height = 360, scale = 2
+guard arguments.count >= 6 else { exit(2) }
+let output = arguments[1], title = arguments[2], start = arguments[3], next = arguments[4], blocked = arguments[5]
+let width = 560, height = 380, scale = 2
 
 guard let rep = NSBitmapImageRep(
     bitmapDataPlanes: nil, pixelsWide: width * scale, pixelsHigh: height * scale,
@@ -29,17 +30,26 @@ func serif(_ size: CGFloat, _ weight: NSFont.Weight) -> NSFont {
     return base
 }
 
-func centered(_ text: String, font: NSFont, color: NSColor, baseline: CGFloat) {
+// `top` is measured from the picture's top edge, like the icon's position in the window.
+func centered(_ text: String, font: NSFont, color: NSColor, top: CGFloat, lines: Int = 1) {
     let style = NSMutableParagraphStyle()
     style.alignment = .center
-    style.lineBreakMode = .byTruncatingTail
+    style.lineBreakMode = lines == 1 ? .byTruncatingTail : .byWordWrapping
     let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color, .paragraphStyle: style]
-    let box = NSRect(x: 24, y: baseline, width: CGFloat(width) - 48, height: font.pointSize * 1.5)
-    NSAttributedString(string: text, attributes: attributes).draw(in: box)
+    let box = NSRect(x: 32, y: 0, width: CGFloat(width) - 64, height: font.pointSize * 1.4 * CGFloat(lines))
+    let placed = box.offsetBy(dx: 0, dy: CGFloat(height) - top - box.height)
+    NSAttributedString(string: text, attributes: attributes)
+        .draw(with: placed, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
 }
 
-centered(title, font: serif(34, .semibold), color: NSColor(srgbRed: 0.09, green: 0.09, blue: 0.08, alpha: 1), baseline: CGFloat(height) - 78)
-centered(subtitle, font: NSFont.systemFont(ofSize: 16, weight: .regular), color: NSColor(srgbRed: 0.42, green: 0.41, blue: 0.39, alpha: 1), baseline: CGFloat(height) - 108)
+let ink = NSColor(srgbRed: 0.09, green: 0.09, blue: 0.08, alpha: 1)
+let soft = NSColor(srgbRed: 0.36, green: 0.35, blue: 0.33, alpha: 1)
+centered(title, font: serif(30, .semibold), color: ink, top: 28)
+centered(start, font: NSFont.systemFont(ofSize: 15, weight: .regular), color: soft, top: 72)
+centered(next, font: NSFont.systemFont(ofSize: 14, weight: .regular), color: soft, top: 290, lines: 2)
+if !blocked.isEmpty {
+    centered(blocked, font: NSFont.systemFont(ofSize: 11, weight: .regular), color: soft, top: 336, lines: 2)
+}
 
 NSGraphicsContext.restoreGraphicsState()
 guard let data = rep.representation(using: .png, properties: [:]) else { exit(1) }
