@@ -104,11 +104,6 @@ fn expand_home(path: &str) -> Option<PathBuf> {
     }
 }
 
-/// Windows' build number; a Mac has none.
-pub fn windows_build() -> Option<u32> {
-    None
-}
-
 /// The version of macOS that is running, like `14.5.1`.
 pub fn macos_version() -> Option<String> {
     let output = Command::new("/usr/bin/sw_vers").arg("-productVersion").output().ok()?;
