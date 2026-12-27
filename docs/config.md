@@ -58,7 +58,7 @@ files keep working. `bach init` writes it. A version this Bach Installer doesn't
 | Setting | Required | Meaning |
 | --- | --- | --- |
 | `source` | yes | The folder whose contents are installed, subfolders included. |
-| `exclude` | no | Patterns to leave out. `*` matches within a name, `**` across folders, `?` one character. A pattern without `/` matches file names anywhere (`*.pdb`); one with `/` matches from the top of `source` (`docs/**`). Case doesn't matter. |
+| `exclude` | no | Patterns to leave out. `*` matches within a name, `**` across folders, `?` one character. A pattern without `/` matches file names anywhere (`*.pdb`); one with `/` matches from the top of `source` (`docs/**`). `**/` stands for whole folders or none, so `**/cache/*` leaves out what is in any folder named `cache`, not in `mycache`. Case doesn't matter. |
 | `allow_secrets` | no | Patterns (same rules as `exclude`) for files that look like secrets but are meant to ship. |
 
 `bach check` and `bach build` stop when the source folder holds a file that

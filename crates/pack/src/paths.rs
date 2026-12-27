@@ -410,14 +410,35 @@ enum Piece {
     One,
     /// `*`: any run of characters that aren't `/`.
     Star,
-    /// `**` (and the `/` after it): any run at all.
+    /// `**`: any run at all.
     Deep,
+    /// `**/`: nothing, or any run that ends with a `/`, so only whole folders.
+    Folders,
+}
+
+/// Whether `text` starts and ends with the plain characters the pattern starts
+/// and ends with. Nearly every file of an app fails this for every pattern, and
+/// it costs next to nothing compared with the full match below.
+fn could_match(pattern: &[u8], text: &[u8]) -> bool {
+    let wild = |c: &u8| matches!(c, b'*' | b'?');
+    let Some(first) = pattern.iter().position(wild) else {
+        return pattern == text;
+    };
+    let mut tail = pattern.iter().rposition(wild).map_or(0, |last| last + 1);
+    // The `/` of a `**/` belongs to it: it need not be in the text.
+    if pattern.get(tail) == Some(&b'/') && pattern[..tail].ends_with(b"**") {
+        tail += 1;
+    }
+    text.starts_with(&pattern[..first]) && text.ends_with(&pattern[tail..])
 }
 
 /// Matches `text` against `pattern` by dynamic programming over (piece, position):
-/// time and memory are the product of their lengths, whatever the pattern, so a
-/// pattern like `*a*a*a*a*b` can't take exponential time on a long name.
+/// the time is the product of their lengths, whatever the pattern, so a pattern
+/// like `*a*a*a*a*b` can't take exponential time on a long name.
 fn glob(pattern: &[u8], text: &[u8]) -> bool {
+    if !could_match(pattern, text) {
+        return false;
+    }
     let mut pieces = Vec::new();
     let mut at = 0;
     while at < pattern.len() {
@@ -426,8 +447,10 @@ fn glob(pattern: &[u8], text: &[u8]) -> bool {
                 at += 2;
                 if pattern.get(at) == Some(&b'/') {
                     at += 1;
+                    pieces.push(Piece::Folders);
+                } else {
+                    pieces.push(Piece::Deep);
                 }
-                pieces.push(Piece::Deep);
             }
             b'*' => {
                 at += 1;
@@ -443,25 +466,32 @@ fn glob(pattern: &[u8], text: &[u8]) -> bool {
             }
         }
     }
-    let (rows, cols) = (pieces.len() + 1, text.len() + 1);
-    // `from[i * cols + j]`: the pieces from `i` on match the text from `j` on.
-    let mut from = vec![false; rows * cols];
-    from[(rows - 1) * cols + (cols - 1)] = true;
-    for i in (0..pieces.len()).rev() {
+    let cols = text.len() + 1;
+    // `next[j]`: the pieces after this one match the text from `j` on.
+    let mut next = vec![false; cols];
+    next[cols - 1] = true;
+    let mut here = vec![false; cols];
+    for piece in pieces.iter().rev() {
+        // For `**/`: some later `/` is followed by a match of the rest.
+        let mut after_slash = false;
         for j in (0..cols).rev() {
-            let next_here = from[(i + 1) * cols + j];
-            let next_after = j + 1 < cols && from[(i + 1) * cols + j + 1];
-            let more = j + 1 < cols && from[i * cols + j + 1];
             let ch = text.get(j).copied();
-            from[i * cols + j] = match pieces[i] {
+            let next_after = j + 1 < cols && next[j + 1];
+            let more = j + 1 < cols && here[j + 1];
+            here[j] = match *piece {
                 Piece::Literal(c) => ch == Some(c) && next_after,
                 Piece::One => ch.is_some_and(|c| c != b'/') && next_after,
-                Piece::Star => next_here || (ch.is_some_and(|c| c != b'/') && more),
-                Piece::Deep => next_here || (ch.is_some() && more),
+                Piece::Star => next[j] || (ch.is_some_and(|c| c != b'/') && more),
+                Piece::Deep => next[j] || (ch.is_some() && more),
+                Piece::Folders => {
+                    after_slash |= ch == Some(b'/') && next_after;
+                    next[j] || after_slash
+                }
             };
         }
+        std::mem::swap(&mut next, &mut here);
     }
-    from[0]
+    next[0]
 }
 
 #[cfg(test)]
@@ -653,6 +683,17 @@ mod tests {
         assert!(matches("docs/*", "docs/b.md"));
         assert!(matches("**/cache/*", "a/b/cache/x"));
         assert!(matches("app?.log", "app1.log"));
+    }
+
+    #[test]
+    fn a_double_star_before_a_slash_stands_for_whole_folders_only() {
+        assert!(matches("**/cache/*", "cache/x"), "also no folder at all");
+        assert!(!matches("**/cache/*", "a/mycache/x"), "a name that only ends the same stays");
+        assert!(!matches("**/node_modules/**", "old_node_modules/a.js"));
+        assert!(matches("docs/**/notes.txt", "docs/notes.txt"));
+        assert!(matches("docs/**/notes.txt", "docs/a/b/notes.txt"));
+        assert!(!matches("docs/**/notes.txt", "docs/a/my-notes.txt"));
+        assert!(matches("vendor*/**", "vendor1/app/x.dll"));
     }
 
     #[test]
