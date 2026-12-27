@@ -69,6 +69,13 @@ jobs:
           target/release/bach.exe inspect dist/Hello-Setup-1.0.0.exe
           if ($LASTEXITCODE -ne 0) { throw "The example installer isn't readable." }
 
+      # The same script the release runs, so a change that would fail the
+      # release there fails here first.
+      - name: Pack the release download
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: ./scripts/build-release.ps1
+
       # The manifests `bach winget` writes, checked by winget itself (the
       # runner has it; windows-11-arm and older images may not).
       - name: Validate the winget manifests
@@ -83,7 +90,8 @@ jobs:
         shell: pwsh
         run: |
           $size = (Get-Item target/release/bach-setup.exe).Length
-          $limit = 9.5MB
+          # GPUI 0.3 brought it from about 9 MB to 12.3 MB.
+          $limit = 13MB
           "bach-setup.exe is {0:N2} MB (limit {1:N1} MB)" -f ($size / 1MB), ($limit / 1MB) | Tee-Object -Append -FilePath $env:GITHUB_STEP_SUMMARY
           if ($size -gt $limit) { throw "bach-setup.exe grew past $($limit / 1MB) MB. Find out why, or raise the limit in .github/workflows/ci.yml on purpose." }
 
@@ -232,8 +240,6 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Build the example installer
-        env:
-          BACH_NO_DMG_LAYOUT: "1"
         run: |
           scripts/build-example.sh
           target/release/bach inspect dist/Hello-Setup-1.0.0.dmg

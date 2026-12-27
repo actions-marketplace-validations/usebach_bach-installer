@@ -133,4 +133,7 @@ pub const EN: Strings = Strings {
     overwrite_title: "This folder already has files",
     overwrite_subtitle: "Installing {name} here replaces {files}. They aren't files of {name} and are lost for good. Choose another folder to keep them.",
     error_unsafe_folder: "Other users can change {path}, so {name} can't run from it with administrator rights. Delete the folder or correct its permissions, then try again.",
+    disk_image_start: "Double-click the icon to start.",
+    disk_image_next: "Then click Install in the window that opens.",
+    disk_image_blocked: "Blocked by macOS? Open System Settings › Privacy & Security and click Open Anyway.",
 };

@@ -132,6 +132,9 @@ pub const FR: Strings = Strings {
     overwrite_title: "Ce dossier contient déjà des fichiers",
     overwrite_subtitle: "Installer {name} ici remplacerait {files}. Ce ne sont pas des fichiers de {name} et ils seraient perdus définitivement. Choisissez un autre dossier pour les conserver.",
     error_unsafe_folder: "D'autres utilisateurs peuvent modifier {path}, donc {name} ne peut pas s'y exécuter avec des droits d'administrateur. Supprimez le dossier ou corrigez ses autorisations, puis réessayez.",
+    disk_image_start: "Double-cliquez sur l’icône pour commencer.",
+    disk_image_next: "Cliquez ensuite sur Installer dans la fenêtre qui s’ouvre.",
+    disk_image_blocked: "Bloqué par macOS ? Ouvrez Réglages Système › Confidentialité et sécurité, puis Ouvrir quand même.",
 };
 
 pub const ES: Strings = Strings {
@@ -264,6 +267,9 @@ pub const ES: Strings = Strings {
     overwrite_title: "Esta carpeta ya tiene archivos",
     overwrite_subtitle: "Instalar {name} aquí reemplazaría {files}. No son archivos de {name} y se perderían para siempre. Elige otra carpeta para conservarlos.",
     error_unsafe_folder: "Otros usuarios pueden modificar {path}, así que {name} no puede ejecutarse desde allí con derechos de administrador. Elimina la carpeta o corrige sus permisos y vuelve a intentarlo.",
+    disk_image_start: "Haz doble clic en el icono para empezar.",
+    disk_image_next: "Después, pulsa Instalar en la ventana que se abre.",
+    disk_image_blocked: "¿macOS lo bloquea? Abre Ajustes del Sistema › Privacidad y seguridad y pulsa Abrir igualmente.",
 };
 
 pub const IT: Strings = Strings {
@@ -396,6 +402,9 @@ pub const IT: Strings = Strings {
     overwrite_title: "Questa cartella contiene già dei file",
     overwrite_subtitle: "Installando {name} qui verrebbero sostituiti {files}. Non sono file di {name} e andrebbero persi per sempre. Scegli un'altra cartella per conservarli.",
     error_unsafe_folder: "Altri utenti possono modificare {path}, quindi {name} non può essere eseguito da lì con diritti di amministratore. Elimina la cartella o correggi i suoi permessi, poi riprova.",
+    disk_image_start: "Fai doppio clic sull’icona per iniziare.",
+    disk_image_next: "Poi fai clic su Installa nella finestra che si apre.",
+    disk_image_blocked: "Bloccato da macOS? Apri Impostazioni di Sistema › Privacy e sicurezza e fai clic su Apri comunque.",
 };
 
 pub const PT: Strings = Strings {
@@ -528,4 +537,7 @@ pub const PT: Strings = Strings {
     overwrite_title: "Esta pasta já tem ficheiros",
     overwrite_subtitle: "Instalar o {name} aqui substituiria {files}. Não são ficheiros do {name} e perder-se-iam para sempre. Escolha outra pasta para os manter.",
     error_unsafe_folder: "Outros utilizadores podem alterar {path}, por isso o {name} não pode ser executado a partir daí com direitos de administrador. Elimine a pasta ou corrija as suas permissões e tente novamente.",
+    disk_image_start: "Faça duplo clique no ícone para começar.",
+    disk_image_next: "Depois, clique em Instalar na janela que se abre.",
+    disk_image_blocked: "Bloqueado pelo macOS? Abra Definições do Sistema › Privacidade e segurança e clique em Abrir mesmo assim.",
 };
