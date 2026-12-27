@@ -161,12 +161,13 @@ impl SetupView {
     fn choices(&self) -> Vec<Choice> {
         let texts = &self.texts;
         let manifest = &self.package.manifest;
-        let mut rows = vec![Choice {
-            title: texts.get(Key::location),
-            description: Some(wrappable(&self.dir)),
-            icon: "folder-filled",
-            action: Action::Location,
-        }];
+        // How much the chosen parts take, so nobody learns it from a "not enough space" page.
+        let needed = if self.is_removing() || manifest.online { 0 } else { manifest.selected_size(&self.choices) };
+        let title = match needed {
+            0 => texts.get(Key::location),
+            bytes => format!("{} · {}", texts.get(Key::location), crate::texts::size(bytes)),
+        };
+        let mut rows = vec![Choice { title, description: Some(wrappable(&self.dir)), icon: "folder-filled", action: Action::Location }];
         if self.is_removing() {
             if !manifest.uninstall.data.is_empty() {
                 // The developer's line says what is in the folders; which folders they are is

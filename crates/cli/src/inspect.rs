@@ -10,7 +10,7 @@ use bach_pack::manifest::{Choice, Manifest};
 
 use crate::output::{self, field};
 
-pub fn inspect(path: &Path) -> Result<()> {
+pub fn inspect(path: &Path, files: bool) -> Result<()> {
     // A macOS setup file keeps its payload inside the Setup app; keep it readable while we look.
     let mac = crate::macfile::payload(path)?;
     let mut file = match &mac {
@@ -62,7 +62,34 @@ pub fn inspect(path: &Path) -> Result<()> {
         field("Chosen", if picked.is_empty() { "nothing optional".into() } else { picked.join(", ") });
     }
     field("Built by", format!("Bach {}", manifest.builder));
+    // Of the file itself, to compare a download with what was published.
+    if path.is_file() {
+        let (sha256, size) = crate::feed::digest_of(path)?;
+        field("SHA-256", &sha256);
+        output::result("sha256", sha256);
+        output::result("file_size", size);
+    }
+    if files {
+        say!();
+        list_files(&manifest, usize::MAX);
+        let listed: Vec<serde_json::Value> =
+            manifest.files.iter().map(|file| serde_json::json!({ "path": file.path, "size": file.size })).collect();
+        output::result("file_list", listed);
+    }
     Ok(())
+}
+
+/// One line per file with its size and the components that bring it, at most `limit` of them.
+pub fn list_files(manifest: &Manifest, limit: usize) {
+    for file in manifest.files.iter().take(limit) {
+        let ids: Vec<&str> = file.claimed_by().collect();
+        let component = if ids.is_empty() { String::new() } else { format!("  ({})", ids.join(" + ")) };
+        say!("  {:>10}  {}{component}", output::size(file.size), file.path);
+    }
+    let more = manifest.files.len().saturating_sub(limit);
+    if more > 0 {
+        say!("  {:>10}  and {more} more; --all lists them", "");
+    }
 }
 
 /// Publisher, program, files, folder, options, languages and the rest.

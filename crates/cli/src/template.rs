@@ -86,6 +86,12 @@ source = "@SOURCE@"
 # with %APPDATA%, %LOCALAPPDATA% or %USERPROFILE%.
 # data = ['%APPDATA%\@NAME@']
 # data_description = "Your settings and saved files."
+
+# The same app for macOS: `bach build` then also writes a Setup app in a .dmg.
+# [macos]
+# source = "build-macos"      # the macOS files: @NAME@.app and anything beside it
+# executable = "@NAME@.app"
+# data = ["~/Library/Application Support/@NAME@"]
 "##;
 
 /// What `[updates]` starts as in a checkout hosted on GitHub: on, so the

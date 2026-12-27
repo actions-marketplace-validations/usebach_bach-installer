@@ -97,6 +97,16 @@ impl Texts {
 }
 
 /// A byte count people can read: "1.5 MB".
+pub fn percent(language: &str, progress: f32) -> String {
+    let percent = (progress.clamp(0.0, 1.0) * 100.0).floor() as u32;
+    // Where the sign goes, and whether a space comes before it, is the language's own.
+    match language {
+        "tr" => format!("%{percent}"),
+        "de" | "fr" | "es" | "sv" | "cs" | "ru" => format!("{percent}\u{a0}%"),
+        _ => format!("{percent}%"),
+    }
+}
+
 pub fn size(bytes: u64) -> String {
     const UNITS: [&str; 4] = ["KB", "MB", "GB", "TB"];
     let mut value = bytes as f64 / 1024.0;
@@ -129,6 +139,13 @@ mod tests {
         // The developer's own text for the Windows key still applies.
         manifest.locale.text.insert("start_menu".into(), [(i18n::ANY_LANGUAGE.to_string(), "Launchpad".to_string())].into());
         assert_eq!(Texts::in_language(&manifest, english).get(Key::start_menu), "Launchpad");
+    }
+
+    #[test]
+    fn percentages_follow_the_language() {
+        assert_eq!(percent("en", 0.425), "42%");
+        assert_eq!(percent("de", 1.0), "100\u{a0}%");
+        assert_eq!(percent("tr", 0.0), "%0");
     }
 
     #[test]

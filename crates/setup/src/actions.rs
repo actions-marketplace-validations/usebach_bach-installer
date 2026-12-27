@@ -63,7 +63,7 @@ impl SetupView {
     }
 
     /// Writes the support info (see `support.rs`) to the desktop and shows
-    /// it in Explorer. The user decides whether it goes anywhere.
+    /// it in Explorer or Finder. The user decides whether it goes anywhere.
     pub fn save_support(&mut self, cx: &mut Context<Self>) {
         let message = match &self.stage {
             Stage::Failed(message) => message.to_string(),
@@ -74,7 +74,7 @@ impl SetupView {
         let facts = crate::support::Facts {
             manifest,
             message: &message,
-            windows_build: apps::windows_build(),
+            system: apps::system_line(),
             elevated: crate::system::elevate::is_elevated(),
             install_dir: &self.dir,
             free_bytes: crate::system::host::free_space(&self.dir),
@@ -93,8 +93,7 @@ impl SetupView {
             Ok(path) => {
                 if let Some(path) = path {
                     crate::log::line(&format!("Saved the support info to {}", path.display()));
-                    // Show the file; Explorer takes `/select,path` as one argument.
-                    let _ = std::process::Command::new("explorer.exe").arg(format!("/select,{}", path.display())).spawn();
+                    apps::reveal(&path);
                 }
                 self.support = crate::view::SupportState::Saved;
             }

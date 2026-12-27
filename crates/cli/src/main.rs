@@ -11,6 +11,7 @@
 //! bach test [FILE]       install, start and remove a setup file in Windows Sandbox
 //! bach verify FILE       check a setup file for damage without installing it
 //! bach diff OLD NEW      show what changed between two setup files of an app
+//! bach completions SHELL  print the tab completion script for a shell
 //! bach doctor            check that everything a build needs is in place
 //! bach feed FILE         write the update feed for a (signed) setup file
 //! bach sign FILE         sign a setup file the way [signing] in bach.toml says
@@ -36,6 +37,7 @@ macro_rules! say {
 
 mod builder;
 mod choco;
+mod completions;
 mod detect;
 mod diff;
 mod doctor;
@@ -166,6 +168,9 @@ enum Command {
         /// complains about (or set BACH_STRICT=1).
         #[arg(long, env = "BACH_STRICT")]
         strict: bool,
+        /// List every file, however many there are (the first 40 otherwise).
+        #[arg(long)]
+        all: bool,
     },
     /// Build the setup file.
     Build {
@@ -276,6 +281,9 @@ enum Command {
     Inspect {
         /// A setup file (or an installed uninstall.exe).
         file: PathBuf,
+        /// List every file it installs, with its size.
+        #[arg(long)]
+        files: bool,
     },
     /// Make the key pair that signs your update feeds (see [updates] public_key).
     FeedKey {
@@ -494,6 +502,11 @@ enum Command {
     Styles,
     /// List the built-in layouts of the installer window, for [layout] preset.
     Layouts,
+    /// Print the tab completion script for your shell.
+    Completions {
+        /// bash, zsh, fish, powershell or elvish.
+        shell: clap_complete::Shell,
+    },
     /// Check that everything a build needs is in place.
     Doctor {
         /// The config file.
@@ -540,13 +553,13 @@ fn main() -> ExitCode {
     output::set_json(cli.json);
     // `bach update` says what there is to say itself, and the background
     // check must stay silent.
-    let notify = !matches!(cli.command, Command::Update { .. } | Command::UpdateRefresh);
+    let notify = !matches!(cli.command, Command::Update { .. } | Command::UpdateRefresh | Command::Completions { .. });
     let result = match cli.command {
         Command::Update { version, check, force } => update::command(update::Options { version: version.as_deref(), check, force }),
         Command::UpdateRefresh => update::refresh(),
         Command::Init { dir, no_workflow } => template::init(&dir, !no_workflow),
-        Command::Check { config, app_version, profile, platform, strict } => {
-            builder::check_platforms(&config, app_version.as_deref(), profile.as_deref(), platform.as_deref(), strict)
+        Command::Check { config, app_version, profile, platform, strict, all } => {
+            builder::check_platforms(&config, app_version.as_deref(), profile.as_deref(), platform.as_deref(), strict, all)
         }
         Command::Profiles { config } => profiles::command(&config),
         Command::Build {
@@ -599,7 +612,8 @@ fn main() -> ExitCode {
         Command::Sign { file, config } => sign::command(sign::Options { file: &file, config: &config }),
         Command::Preview(args) => preview::preview(&args.config, args.options()),
         Command::Watch(args) => watch::command(watch::Options { config: &args.config, preview: args.options() }),
-        Command::Inspect { file } => inspect::inspect(&file),
+        Command::Inspect { file, files } => inspect::inspect(&file, files),
+        Command::Completions { shell } => completions::command(shell),
         Command::Styles => styles::command(),
         Command::Layouts => styles::layouts(),
         Command::Doctor { config } => doctor::doctor(&config),
