@@ -68,6 +68,19 @@ pub(super) fn make(folder: &Path, volume: &str, instructions: &Instructions, out
     result
 }
 
+/// Runs `step` until it works, waiting a little longer each time; the last error when it never does.
+fn again(mut step: impl FnMut(u32) -> Result<()>) -> Result<()> {
+    let mut result = step(0);
+    for attempt in 1..8 {
+        if result.is_ok() {
+            break;
+        }
+        std::thread::sleep(Duration::from_secs(u64::from(attempt)));
+        result = step(attempt);
+    }
+    result
+}
+
 fn hdiutil(args: &[&str], paths: &[&Path]) -> Result<()> {
     let ran = Command::new("hdiutil").args(args).args(paths).output().context("couldn't run hdiutil (it comes with macOS)")?;
     if !ran.status.success() {
@@ -80,17 +93,14 @@ fn hdiutil(args: &[&str], paths: &[&Path]) -> Result<()> {
 fn lay_out(image: &Path, folder: &Path, volume: &str, picture: bool) -> Result<()> {
     let mount = image.with_extension("mount");
     fs::create_dir_all(&mount).with_context(|| format!("couldn't create {}", mount.display()))?;
-    hdiutil(&["attach", "-quiet", "-nobrowse", "-noverify", "-noautoopen", "-readwrite", "-mountpoint"], &[&mount, image])?;
+    // A Mac that is busy with the image it has just made (Spotlight, the disk image helper)
+    // refuses for a moment, so both ends are tried again. No `-quiet`: it would hide why.
+    again(|_| hdiutil(&["attach", "-nobrowse", "-noverify", "-noautoopen", "-readwrite", "-mountpoint"], &[&mount, image]))?;
     let written = write_layout(&mount, folder, volume, picture);
-    let mut detached = Ok(());
-    for attempt in 0..8 {
-        let force: &[&str] = if attempt < 2 { &["detach", "-quiet"] } else { &["detach", "-quiet", "-force"] };
-        detached = hdiutil(force, &[&mount]);
-        if detached.is_ok() {
-            break;
-        }
-        std::thread::sleep(Duration::from_secs(1));
-    }
+    let detached = again(|attempt| {
+        let args: &[&str] = if attempt < 2 { &["detach"] } else { &["detach", "-force"] };
+        hdiutil(args, &[&mount])
+    });
     let _ = fs::remove_dir(&mount);
     written.and(detached)
 }
