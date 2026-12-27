@@ -2,6 +2,41 @@
 
 What changed in each release of Bach, newest first. The release workflow writes this from the commit history.
 
+## 0.12.0 (2026-12-27)
+
+### New
+
+- Let long paths wrap at folders in the setup window ([2fef936](https://github.com/usebach/bach-installer/commit/2fef936decce2770ab32c8c47dbf72ba6af80b4a))
+- Add a temporary screenshot workflow ([255de6c](https://github.com/usebach/bach-installer/commit/255de6c357ee326e69e31960201e0ef90a7fb1a2))
+
+### Fixes
+
+- Fix 25 rough edges in the CLI and the setup window ([ccd3c27](https://github.com/usebach/bach-installer/commit/ccd3c27aabf40aa776157d8e487b8de06ca18b82))
+- Fix the same Rust 1.101 lint in the setup program ([5cd7af0](https://github.com/usebach/bach-installer/commit/5cd7af08f40b5e002a00c61dad2781efd9036ccf))
+- Fix a lint that Rust 1.101 adds ([24963e2](https://github.com/usebach/bach-installer/commit/24963e2e7a5405d7efffa78429a951518b3bcaa5))
+- Fix slow builds of apps with many files and exclude patterns that matched too much ([a69df14](https://github.com/usebach/bach-installer/commit/a69df14df32c461adcbb6c39501657603d34db85))
+- Fix two new Clippy warnings in Rust 1.101 ([6f4d436](https://github.com/usebach/bach-installer/commit/6f4d43671c9c5863e9876414846927ce3addca51))
+- Fix the release build and update to GPUI 0.3 ([20a5c60](https://github.com/usebach/bach-installer/commit/20a5c60f9752dbcb45a7a194b0e1949ded3c81b6))
+- Fix the AppUserModelID test for windows 0.101 ([cd22f1e](https://github.com/usebach/bach-installer/commit/cd22f1ecb07b52378f3c98703e9914347f8d6ecc))
+
+### Improvements
+
+- Retry mounting the disk image while the Mac is still busy with it ([a639131](https://github.com/usebach/bach-installer/commit/a639131e2ca23b8c1973bf9671cbbf262f23f191))
+- Keep the signer test's keychain from locking itself ([3ca76d1](https://github.com/usebach/bach-installer/commit/3ca76d1f3fb96e00ef462e3b4cde50aab9e9a1c7))
+- Remove the temporary screenshot workflow ([c927573](https://github.com/usebach/bach-installer/commit/c927573c178f1e2cbaf9b56a699260e59ae442a3))
+- Remove the Mac's unused Windows build lookup ([5f9a32a](https://github.com/usebach/bach-installer/commit/5f9a32a526bddfe30cebf44feb5fc2330975653e))
+- Raise the setup runtime's size limit for GPUI 0.3 ([a11aa04](https://github.com/usebach/bach-installer/commit/a11aa045af85d840093daa352af184f6d12dffe5))
+- Draw text on macOS again after the GPUI update ([9343526](https://github.com/usebach/bach-installer/commit/93435263362f2402ae78dc90dfaad51adbfae30c))
+- Make the macOS disk image a small window that says what to do ([34a039f](https://github.com/usebach/bach-installer/commit/34a039f61d983db85a1a83d06a092f545da6ff20))
+- Update: Bump the cargo group across 1 directory with 5 updates ([c1ebee7](https://github.com/usebach/bach-installer/commit/c1ebee7b3fab43c49235b7331434fdd39a5ad132))
+- Update curve25519-dalek and pin-project-lite in the lock ([398b206](https://github.com/usebach/bach-installer/commit/398b206b44486a00b3525ab1bc266ba1988f6e7b))
+- Update: Bump the cargo group across 1 directory with 11 updates ([65e47c4](https://github.com/usebach/bach-installer/commit/65e47c47bea86813a7a55dcaae318321466346a5))
+- Update: Bump the actions group across 1 directory with 2 updates ([acea841](https://github.com/usebach/bach-installer/commit/acea8417ea05b7a8cecb5fec9296edbca200668f))
+- Update: Bump @tabler/icons-react from 3.51.0 to 3.53.0 ([eaf2bdf](https://github.com/usebach/bach-installer/commit/eaf2bdf58c1ea8f13a0fbd962586bfe9f819e144))
+- Rename the repository to bach-installer ([cfafb4f](https://github.com/usebach/bach-installer/commit/cfafb4ff3c8acbf7e7f574f614bfde427745f8bb))
+
+All changes: [v0.11...v0.12.0](https://github.com/usebach/bach-installer/compare/v0.11...v0.12.0)
+
 ## 0.11.5 (2026-11-28)
 
 ### Improvements

@@ -1,10 +1,10 @@
 {
-  "version": "0.11.5",
+  "version": "0.12.0",
   "description": "Build modern, clean Windows installers from one bach.toml.",
   "homepage": "https://github.com/usebach/bach-installer",
   "license": "MIT",
-  "url": "https://github.com/usebach/bach-installer/releases/download/v0.11.5/bach-0.11.5-windows-x64.zip",
-  "hash": "c8caa233395310f551f42c57d130bce374a8fe5309256b0595942825abf07cd5",
+  "url": "https://github.com/usebach/bach-installer/releases/download/v0.12.0/bach-0.12.0-windows-x64.zip",
+  "hash": "a6cfeb717938582563323d99e67a8b3afc88bb2c22f2becb476297c004579755",
   "bin": "bach.exe",
   "checkver": "github",
   "autoupdate": {
