@@ -2,6 +2,18 @@
 
 What changed in each release of Bach, newest first. The release workflow writes this from the commit history.
 
+## 0.12.1 (2026-12-29)
+
+### Fixes
+
+- Fix installer buttons wrapping onto a second row (#57) ([bdaf37e](https://github.com/usebach/bach-installer/commit/bdaf37e1b818b53e57f74cec9f32223e0f7b98fc))
+
+### Improvements
+
+- Publish to npm through trusted publishing instead of a token ([3a63db3](https://github.com/usebach/bach-installer/commit/3a63db368b4512e875c9b5d1f4c0d0230d8abb01))
+
+All changes: [v0.12...v0.12.1](https://github.com/usebach/bach-installer/compare/v0.12...v0.12.1)
+
 ## 0.12.0 (2026-12-27)
 
 ### New
